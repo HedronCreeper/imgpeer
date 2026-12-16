@@ -15,6 +15,7 @@
       --accent-hover: #0284c7;
       --success: #22c55e;
       --warn: #f59e0b;
+      --err: #ef4444;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -50,6 +51,7 @@
       border-radius: 8px;
       background: #0b1120;
       border: 1px solid var(--border);
+      word-break: break-word;
     }
     .dot {
       width: 10px;
@@ -59,6 +61,7 @@
       flex-shrink: 0;
     }
     .dot.ready { background: var(--success); }
+    .dot.error { background: var(--err); }
     input[type="file"], input[type="text"] {
       width: 100%;
       padding: 0.75rem;
@@ -133,7 +136,7 @@
       <p>Encode any image (&lt; 5 MB) into a ~59-character IPFS CID string hosted directly from your browser tab. No database required.</p>
       <div class="status-bar">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Starting in-browser IPFS node...</span>
+        <span id="statusText">Downloading Helia IPFS libraries from CDN...</span>
       </div>
     </div>
 
@@ -165,11 +168,18 @@
     </div>
   </div>
 
-  <script type="module">
-    import { createHelia } from 'https://esm.sh';
-    import { unixfs } from 'https://esm.sh';
-    import { createVerifiedFetch } from 'https://esm.sh';
+  <script>
+    window.addEventListener('error', (e) => {
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      if (statusDot && statusText) {
+        statusDot.classList.add('error');
+        statusText.textContent = 'Script Error: ' + e.message;
+      }
+    });
+  </script>
 
+  <script type="module">
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const fileInput = document.getElementById('fileInput');
@@ -188,6 +198,19 @@
 
     async function initIPFS() {
       try {
+        // Dynamically import explicit ESM packages from jsDelivr
+        const [
+          { createHelia },
+          { unixfs },
+          { createVerifiedFetch }
+        ] = await Promise.all([
+          import('https://jsdelivr.net'),
+          import('https://jsdelivr.net'),
+          import('https://jsdelivr.net')
+        ]);
+
+        statusText.textContent = 'Initializing libp2p browser node...';
+
         heliaNode = await createHelia();
         fs = unixfs(heliaNode);
         verifiedFetch = await createVerifiedFetch(heliaNode);
@@ -198,13 +221,14 @@
         hostBtn.disabled = false;
         fetchBtn.disabled = false;
 
-        // Auto-fill CID if shared via URL hash (#bafkrei...)
         if (window.location.hash.length > 10) {
           cidInput.value = window.location.hash.slice(1).trim();
           retrieveImage();
         }
       } catch (err) {
+        statusDot.classList.add('error');
         statusText.textContent = `Failed to start node: ${err.message}`;
+        console.error(err);
       }
     }
 
@@ -220,7 +244,6 @@
         const buffer = await file.arrayBuffer();
         const bytes = new Uint8Array(buffer);
 
-        // Add file bytes to local Helia node & announce to IPFS DHT
         const cid = await fs.addBytes(bytes);
         const cidStr = cid.toString();
 
@@ -288,7 +311,3 @@
 
     fetchBtn.addEventListener('click', retrieveImage);
 
-    initIPFS();
-  </script>
-</body>
-</html>
