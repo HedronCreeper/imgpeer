@@ -3,228 +3,273 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ImagePeer — P2P Image Sharing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImagePeer 2.0</title>
 
-<!-- PeerJS: WebRTC peer-to-peer networking -->
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-
-<!-- QR code generation -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
 :root {
-  --bg: #0b1120;
-  --card: #172338;
-  --border: #293a52;
-  --text: #f1f5f9;
-  --muted: #91a4bc;
-  --accent: #38bdf8;
-  --green: #22c55e;
-  --red: #ef4444;
+  --bg:#0b1120;
+  --card:#172338;
+  --border:#2b3b53;
+  --text:#f1f5f9;
+  --muted:#91a4bc;
+  --blue:#38bdf8;
+  --green:#22c55e;
+  --red:#ef4444;
+  --purple:#a78bfa;
 }
 
-* {
-  box-sizing: border-box;
-  font-family: system-ui, sans-serif;
-}
+* { box-sizing:border-box; font-family:system-ui,sans-serif; }
 
 body {
-  margin: 0;
-  padding: 35px 16px;
-  background: var(--bg);
-  color: var(--text);
-  display: flex;
-  justify-content: center;
+  margin:0;
+  padding:30px 15px;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  justify-content:center;
 }
 
 .container {
-  width: 100%;
-  max-width: 700px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  width:100%;
+  max-width:760px;
+  display:flex;
+  flex-direction:column;
+  gap:17px;
 }
 
 .card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 22px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:22px;
 }
 
-h1 {
-  margin: 0;
-  font-size: 27px;
-}
-
-h2 {
-  font-size: 19px;
-  margin: 0 0 12px;
-  color: var(--accent);
-}
+h1 { margin:0; font-size:28px; }
+h2 { color:var(--blue); font-size:19px; margin:0 0 12px; }
+h3 { font-size:15px; }
 
 p {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.6;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.55;
 }
 
-.status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: #0b1528;
-  padding: 12px;
-  border-radius: 9px;
-  font-size: 13px;
-  margin-top: 16px;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #f59e0b;
-  flex-shrink: 0;
-}
-
-.dot.green { background: var(--green); }
-.dot.red { background: var(--red); }
-
-input[type="file"],
-input[type="text"] {
-  width: 100%;
-  padding: 13px;
-  background: #0b1528;
-  border: 1px solid var(--border);
-  color: white;
-  border-radius: 9px;
-  margin-bottom: 12px;
-  font-size: 14px;
+input[type="file"],input[type="text"],input[type="password"] {
+  width:100%;
+  padding:13px;
+  background:#0b1528;
+  border:1px solid var(--border);
+  border-radius:9px;
+  color:white;
+  margin-bottom:12px;
+  font-size:14px;
 }
 
 button {
-  background: var(--accent);
-  border: 0;
-  padding: 12px 17px;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  color: #071525;
-}
-
-button:hover:not(:disabled) {
-  filter: brightness(1.12);
+  background:var(--blue);
+  color:#071525;
+  border:0;
+  border-radius:9px;
+  padding:12px 16px;
+  font-weight:700;
+  cursor:pointer;
 }
 
 button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
+  opacity:.45;
+  cursor:not-allowed;
 }
 
-.secondary {
-  background: #334155;
-  color: white;
-}
-
-.danger {
-  background: #7f1d1d;
-  color: white;
-}
-
-button.full {
-  width: 100%;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.id-box {
-  background: #091629;
-  border: 1px solid #166534;
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 17px;
-  text-align: center;
-}
-
-.peer-id {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 5px;
-  color: var(--green);
-  overflow-wrap: anywhere;
-  margin: 12px 0;
-}
+button.secondary { background:#334155;color:white; }
+button.danger { background:#7f1d1d;color:white; }
+button.green { background:#166534;color:white; }
+button.full { width:100%; }
 
 .row {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
 }
 
-.row button {
-  flex: 1;
+.row button { flex:1; }
+
+.hidden { display:none!important; }
+
+.status {
+  background:#091629;
+  border:1px solid var(--border);
+  padding:12px;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px;
+  margin-top:17px;
 }
+
+.dot {
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#f59e0b;
+  flex-shrink:0;
+}
+
+.dot.green { background:var(--green); }
+.dot.red { background:var(--red); }
+
+.idbox {
+  text-align:center;
+  background:#091629;
+  border:1px solid #166534;
+  border-radius:12px;
+  padding:20px;
+  margin-top:15px;
+}
+
+.peerid {
+  font-size:36px;
+  letter-spacing:5px;
+  color:var(--green);
+  font-weight:900;
+  overflow-wrap:anywhere;
+  margin:10px 0;
+}
+
+.checkrow {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:13px;
+  background:#0b1528;
+  border:1px solid var(--border);
+  border-radius:9px;
+  margin:12px 0;
+  font-size:14px;
+}
+
+.checkrow input { width:18px;height:18px; }
 
 .progress {
-  height: 9px;
-  background: #0b1528;
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 13px 0;
+  height:9px;
+  background:#091629;
+  border-radius:20px;
+  overflow:hidden;
+  margin:10px 0;
 }
 
 .progress div {
-  height: 100%;
-  width: 0%;
-  background: var(--green);
-  transition: width .15s;
-}
-
-.preview {
-  text-align: center;
-  margin-top: 17px;
-}
-
-.preview img {
-  max-width: 100%;
-  max-height: 500px;
-  object-fit: contain;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  height:100%;
+  width:0%;
+  background:var(--green);
+  transition:width .1s;
 }
 
 .log {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 12px;
-  overflow-wrap: anywhere;
+  font-size:13px;
+  color:var(--muted);
+  margin-top:12px;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+
+.peerlist {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:15px;
+}
+
+.peeritem {
+  background:#0b1528;
+  padding:13px;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+
+.peeritem strong { color:var(--blue); }
+
+.meter {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.preview {
+  margin-top:20px;
+  text-align:center;
+}
+
+.preview img,.preview video {
+  max-width:100%;
+  max-height:500px;
+  border-radius:10px;
+}
+
+.preview audio { width:100%; }
+
+.preview iframe {
+  width:100%;
+  height:500px;
+  background:white;
+  border:0;
+  border-radius:9px;
+}
+
+.textpreview {
+  text-align:left;
+  white-space:pre-wrap;
+  overflow:auto;
+  max-height:125px;
+  background:#091629;
+  border:1px solid var(--border);
+  padding:13px;
+  border-radius:9px;
+  font-family:monospace;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+
+.fileinfo {
+  background:#091629;
+  padding:14px;
+  border-radius:9px;
+  text-align:left;
+  margin:12px 0;
+  font-size:13px;
+  color:var(--muted);
+  line-height:1.8;
+}
+
+.download {
+  display:block;
+  background:#166534;
+  color:white;
+  text-decoration:none;
+  padding:13px;
+  border-radius:9px;
+  font-weight:bold;
+  margin-top:12px;
 }
 
 #qrCode {
-  display: inline-block;
-  background: white;
-  padding: 12px;
-  border-radius: 9px;
-}
-
-#incoming {
-  border: 1px solid #b45309;
-  background: #422006;
-  border-radius: 10px;
-  padding: 15px;
-  margin-top: 15px;
+  display:inline-block;
+  background:white;
+  padding:12px;
+  border-radius:9px;
 }
 
 footer {
-  text-align: center;
-  color: #64748b;
-  font-size: 12px;
-  padding: 12px;
+  color:#64748b;
+  font-size:12px;
+  text-align:center;
+  padding:12px;
 }
 </style>
 </head>
@@ -233,119 +278,137 @@ footer {
 <div class="container">
 
   <div class="card">
-    <h1>🌐 ImagePeer</h1>
+    <h1>🌐 ImagePeer <span style="color:#38bdf8">2.0</span></h1>
     <p>
-      Share images directly between browsers.
-      No centralized image storage. No uploads to image hosting services.
-      Your device is the original host.
+      Direct browser-to-browser file sharing.
+      Your computer hosts the original file.
+      Other devices connect using a short ID.
     </p>
 
     <div class="status">
       <span class="dot" id="statusDot"></span>
-      <span id="status">Initializing networking...</span>
+      <span id="status">Initializing...</span>
     </div>
   </div>
 
   <!-- HOST -->
+
   <div class="card">
-    <h2>01 / Host an image</h2>
+    <h2>01 / Host a file</h2>
 
-    <p>
-      Select an image. Your browser will become the host.
-      Other devices can connect using your unique ID.
-    </p>
+    <p>Select any file you want to share.</p>
 
-    <input type="file" id="fileInput" accept="image/*">
+    <input type="file" id="fileInput">
 
-    <button class="full" id="hostBtn">
-      Start Hosting
-    </button>
+    <label class="checkrow">
+      <input type="checkbox" id="passwordEnabled">
+      <span><strong>Enable password protection</strong></span>
+    </label>
+
+    <div id="passwordSettings" class="hidden">
+      <input
+        type="password"
+        id="hostPassword"
+        placeholder="Create a sharing password"
+        autocomplete="new-password"
+      >
+      <p>Receivers must enter this password before downloading.</p>
+    </div>
+
+    <button class="full" id="hostBtn">Start Hosting</button>
 
     <div id="hostPanel" class="hidden">
 
-      <div class="id-box">
-        <p>Your ImagePeer ID</p>
-
-        <div class="peer-id" id="peerId">--------</div>
+      <div class="idbox">
+        <p>Your private sharing ID</p>
+        <div class="peerid" id="peerId">00000A</div>
 
         <div class="row">
-          <button id="copyId" class="secondary">
-            Copy ID
-          </button>
-
-          <button id="qrBtn" class="secondary">
-            Generate QR
-          </button>
+          <button class="secondary" id="copyId">Copy ID</button>
+          <button class="secondary" id="qrBtn">Generate QR</button>
         </div>
 
         <div id="qrPanel" class="hidden" style="margin-top:20px">
           <div id="qrCode"></div>
-          <p>Scan to open ImagePeer with your ID.</p>
+          <p>Scan to connect automatically.</p>
         </div>
       </div>
 
-      <div id="incoming" class="hidden">
-        <strong>Incoming connection request!</strong>
-        <p id="requestText">Someone wants your image.</p>
+      <div class="fileinfo" id="hostFileInfo"></div>
 
-        <div class="row">
-          <button id="acceptBtn">Accept transfer</button>
-          <button id="rejectBtn" class="danger">Reject</button>
-        </div>
+      <h3>Connected receivers</h3>
+
+      <div class="meter">
+        <span id="receiverCount">0 receivers</span>
+        <span id="hostTotalSpeed">0 MB/s total</span>
       </div>
 
-      <div id="hostProgress" class="hidden">
-        <p id="hostProgressText">Sending image...</p>
-        <div class="progress">
-          <div id="hostProgressBar"></div>
-        </div>
-      </div>
+      <div class="peerlist" id="peerList"></div>
 
-      <button id="stopBtn" class="danger full" style="margin-top:15px">
+      <button class="danger full" id="stopBtn" style="margin-top:18px">
         Stop Hosting
       </button>
-
     </div>
 
     <div class="log" id="hostLog"></div>
   </div>
 
   <!-- RECEIVER -->
-  <div class="card">
-    <h2>02 / Retrieve an image</h2>
 
-    <p>
-      Enter the ID of the computer hosting the image.
-      The two browsers will establish a peer-to-peer connection.
-    </p>
+  <div class="card">
+    <h2>02 / Receive a file</h2>
+
+    <p>Enter the sharing ID of the host.</p>
 
     <input
       type="text"
       id="remoteId"
-      placeholder="Enter ImagePeer ID..."
+      placeholder="Example: 48291K"
+      maxlength="6"
       autocomplete="off"
-      maxlength="32"
     >
 
     <button class="full" id="connectBtn">
-      Connect & Request Image
+      Connect & Request File
     </button>
+
+    <div id="passwordReceiver" class="hidden" style="margin-top:15px">
+      <p>This file is password protected.</p>
+
+      <input
+        type="password"
+        id="receiverPassword"
+        placeholder="Enter sharing password"
+        autocomplete="current-password"
+      >
+
+      <button class="full" id="passwordSubmit">
+        Unlock & Download
+      </button>
+    </div>
 
     <div class="log" id="receiverLog"></div>
 
     <div id="receiverProgress" class="hidden">
-      <p id="receiverProgressText">Receiving image...</p>
+      <div class="meter">
+        <span id="receiverProgressText">Receiving...</span>
+        <span id="receiverSpeed">0 MB/s</span>
+      </div>
 
       <div class="progress">
         <div id="receiverProgressBar"></div>
       </div>
     </div>
 
-    <div class="preview" id="preview"></div>
+    <div id="receivedResult" class="hidden">
+      <div class="fileinfo" id="receivedInfo"></div>
+      <div class="preview" id="preview"></div>
+      <a id="downloadBtn" class="download">⬇ Download original file</a>
+    </div>
   </div>
 
   <footer>
-    ImagePeer • Browser-to-browser transfer • WebRTC
+    ImagePeer 2.0 • Powered by WebRTC & PeerJS
   </footer>
 
 </div>
@@ -354,12 +417,14 @@ footer {
 (() => {
 "use strict";
 
-// ==========================================
+// ========================================
 // CONFIGURATION
-// ==========================================
+// ========================================
 
-const MAX_SIZE = 5 * 1024 * 1024;
-const CHUNK_SIZE = 16 * 1024;
+const MAX_SIZE = 100 * 1024 * 1024;
+const CHUNK_SIZE = 48 * 1024;
+const MAX_CONNECTIONS = 10;
+const MAX_PASSWORD_ATTEMPTS = 5;
 
 const ICE_CONFIG = {
   iceServers: [
@@ -367,232 +432,178 @@ const ICE_CONFIG = {
   ]
 };
 
-// ==========================================
+// ========================================
 // ELEMENTS
-// ==========================================
+// ========================================
 
 const $ = id => document.getElementById(id);
 
-const statusDot = $("statusDot");
-const statusText = $("status");
-
-const fileInput = $("fileInput");
-const hostBtn = $("hostBtn");
-const hostPanel = $("hostPanel");
-const peerIdDisplay = $("peerId");
-const hostLog = $("hostLog");
-
-const remoteId = $("remoteId");
-const connectBtn = $("connectBtn");
-const receiverLog = $("receiverLog");
-
-const incoming = $("incoming");
-const requestText = $("requestText");
-
-const preview = $("preview");
-
 let hostPeer = null;
 let receiverPeer = null;
-
 let hostedFile = null;
-let hostedBytes = null;
-let hostedHash = null;
+let hostedPassword = "";
+let receiverConn = null;
 
-let pendingConnection = null;
-let activeHostConnection = null;
+let hostSessions = new Map();
+let receiverObjectURL = null;
+let transfer = null;
+let receiverStartTime = 0;
+let receiverBytes = 0;
+let receiverLastUpdate = 0;
+let receiverLastBytes = 0;
+let passwordAttempts = 0;
 
-let receiverConnection = null;
+// ========================================
+// HELPERS
+// ========================================
 
-let objectURL = null;
-
-// ==========================================
-// UI HELPERS
-// ==========================================
-
-function setStatus(message, type = "normal") {
-  statusText.textContent = message;
-  statusDot.className = "dot";
-
-  if (type === "success") {
-    statusDot.classList.add("green");
-  }
-
-  if (type === "error") {
-    statusDot.classList.add("red");
-  }
+function status(message, type = "") {
+  $("status").textContent = message;
+  $("statusDot").className = "dot " + type;
 }
 
-function log(element, message) {
-  element.textContent = message;
+function log(id, message) {
+  $(id).textContent = message;
 }
 
-function progress(bar, text, value, message) {
-  bar.style.width = value + "%";
-  text.textContent = message;
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 ** 2) return (bytes / 1024).toFixed(1) + " KB";
+  if (bytes < 1024 ** 3) return (bytes / 1024 ** 2).toFixed(2) + " MB";
+  return (bytes / 1024 ** 3).toFixed(2) + " GB";
 }
 
-function randomId(length = 10) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(
-    new Uint8Array(length)
+function formatSpeed(bytesPerSecond) {
+  return (bytesPerSecond / 1024 / 1024).toFixed(2) + " MB/s";
+}
+
+function makeID() {
+  const values = crypto.getRandomValues(new Uint8Array(6));
+
+  const digits = Array.from(
+    values.slice(0, 5),
+    value => value % 10
+  ).join("");
+
+  const letter = String.fromCharCode(
+    65 + values[5] % 26
   );
 
-  return Array.from(
-    bytes,
-    b => chars[b % chars.length]
-  ).join("");
+  return digits + letter;
 }
 
-function delay(ms) {
+function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function sha256(bytes) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    bytes
-  );
-
-  return Array.from(
-    new Uint8Array(digest),
-    b => b.toString(16).padStart(2, "0")
-  ).join("");
-}
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
+function copy(text) {
+  return navigator.clipboard.writeText(text).catch(() => {
     const input = document.createElement("textarea");
     input.value = text;
     document.body.appendChild(input);
     input.select();
     document.execCommand("copy");
     input.remove();
-  }
+  });
 }
 
-// ==========================================
-// INITIALIZATION
-// ==========================================
-
-if (typeof Peer === "undefined") {
-  setStatus("PeerJS failed to load. Check your internet connection.", "error");
-  hostBtn.disabled = true;
-  connectBtn.disabled = true;
-  return;
+function updatePeerCount() {
+  const count = hostSessions.size;
+  $("receiverCount").textContent =
+    count + (count === 1 ? " receiver" : " receivers");
 }
 
-setStatus("Ready. Start hosting or enter a peer ID.", "success");
+function updateHostSpeed() {
+  let total = 0;
 
-// ==========================================
-// HOSTING
-// ==========================================
-
-hostBtn.addEventListener("click", async () => {
-  const file = fileInput.files[0];
-
-  if (!file) {
-    alert("Please select an image first.");
-    return;
+  for (const session of hostSessions.values()) {
+    total += session.speed || 0;
   }
 
-  if (!file.type.startsWith("image/")) {
-    alert("Please select a valid image.");
-    return;
-  }
+  $("hostTotalSpeed").textContent = formatSpeed(total) + " total";
+}
 
-  if (file.size > MAX_SIZE) {
-    alert("Maximum image size is 5 MB.");
-    return;
-  }
+// ========================================
+// PASSWORD SETTINGS
+// ========================================
 
-  hostBtn.disabled = true;
-  hostBtn.textContent = "Preparing image...";
-
-  try {
-    hostedFile = file;
-
-    hostedBytes = new Uint8Array(
-      await file.arrayBuffer()
-    );
-
-    hostedHash = await sha256(hostedBytes);
-
-    startHostPeer();
-
-  } catch (error) {
-    log(hostLog, "Error: " + error.message);
-    hostBtn.disabled = false;
-    hostBtn.textContent = "Start Hosting";
-  }
+$("passwordEnabled").addEventListener("change", () => {
+  $("passwordSettings").classList.toggle(
+    "hidden",
+    !$("passwordEnabled").checked
+  );
 });
 
-function startHostPeer() {
-  const id = randomId();
+// ========================================
+// START HOSTING
+// ========================================
 
-  log(hostLog, "Connecting to PeerJS signalling service...");
+$("hostBtn").addEventListener("click", async () => {
+  const file = $("fileInput").files[0];
+
+  if (!file) {
+    alert("Select a file first.");
+    return;
+  }
+
+  if (file.size === 0 || file.size > MAX_SIZE) {
+    alert("File must be between 1 byte and 100 MB.");
+    return;
+  }
+
+  const protectedMode = $("passwordEnabled").checked;
+  const password = $("hostPassword").value;
+
+  if (protectedMode && password.length < 8) {
+    alert("Please use a password of at least 8 characters.");
+    return;
+  }
+
+  hostedFile = file;
+  hostedPassword = protectedMode ? password : "";
+
+  $("hostBtn").disabled = true;
+  $("hostBtn").textContent = "Starting host...";
+
+  createHost();
+});
+
+function createHost() {
+  const id = makeID();
 
   hostPeer = new Peer(id, {
-    debug: 1,
-    config: ICE_CONFIG
+    config: ICE_CONFIG,
+    debug: 0
   });
 
-  hostPeer.on("open", actualId => {
-    peerIdDisplay.textContent = actualId;
+  hostPeer.on("open", actualID => {
+    $("peerId").textContent = actualID;
 
-    hostPanel.classList.remove("hidden");
-    hostBtn.classList.add("hidden");
+    $("hostPanel").classList.remove("hidden");
+    $("hostBtn").classList.add("hidden");
 
-    log(
-      hostLog,
-      "Hosting active. Keep this browser open!"
-    );
+    $("hostFileInfo").textContent =
+      "📁 " + hostedFile.name +
+      "\nType: " + (hostedFile.type || "Unknown") +
+      "\nSize: " + formatSize(hostedFile.size) +
+      "\nProtection: " +
+      (hostedPassword ? "Password enabled" : "None");
 
-    setStatus("Your image is being hosted.", "success");
+    log("hostLog", "Hosting is active. Keep this tab open.");
+
+    status("Hosting active: " + actualID, "green");
   });
 
   hostPeer.on("connection", conn => {
-    if (
-      pendingConnection ||
-      activeHostConnection
-    ) {
+    if (hostSessions.size >= MAX_CONNECTIONS) {
       conn.on("open", () => {
-        conn.send({
-          type: "busy"
-        });
-
+        conn.send({ type: "busy" });
         conn.close();
       });
       return;
     }
 
-    pendingConnection = conn;
-
-    conn.on("open", () => {
-      incoming.classList.remove("hidden");
-
-      requestText.textContent =
-        "Peer " + conn.peer +
-        " wants to download " + hostedFile.name;
-
-      log(hostLog, "Incoming request. Waiting for approval.");
-    });
-
-    conn.on("close", () => {
-      if (pendingConnection === conn) {
-        pendingConnection = null;
-        incoming.classList.add("hidden");
-      }
-
-      if (activeHostConnection === conn) {
-        activeHostConnection = null;
-      }
-    });
-
-    conn.on("error", error => {
-      log(hostLog, "Connection error: " + error.message);
-    });
+    handleHostConnection(conn);
   });
 
   hostPeer.on("error", error => {
@@ -601,403 +612,235 @@ function startHostPeer() {
     if (error.type === "unavailable-id") {
       hostPeer.destroy();
       hostPeer = null;
-
-      log(hostLog, "ID collision. Generating another ID...");
-
-      setTimeout(startHostPeer, 500);
+      createHost();
       return;
     }
 
-    log(hostLog, "Networking error: " + error.message);
-    setStatus("Networking error: " + error.type, "error");
+    log("hostLog", "Host error: " + error.message);
+    status("Host error: " + error.type, "red");
   });
 
   hostPeer.on("disconnected", () => {
-    log(hostLog, "Disconnected from signalling server.");
-    setStatus("Signalling connection lost.", "error");
+    status("Signalling connection lost.", "red");
   });
 }
 
-// ==========================================
-// ACCEPT / REJECT
-// ==========================================
+// ========================================
+// HOST CONNECTION MANAGEMENT
+// ========================================
 
-$("acceptBtn").addEventListener("click", async () => {
-  const conn = pendingConnection;
+function handleHostConnection(conn) {
+  const session = {
+    conn,
+    started: 0,
+    sent: 0,
+    speed: 0,
+    attempts: 0,
+    busy: false,
+    element: null
+  };
 
-  if (!conn || !conn.open) {
-    log(hostLog, "Connection is no longer available.");
-    return;
-  }
+  hostSessions.set(conn.peer, session);
+  updatePeerCount();
+  createPeerElement(session);
 
-  pendingConnection = null;
-  activeHostConnection = conn;
-
-  incoming.classList.add("hidden");
-  $("hostProgress").classList.remove("hidden");
-
-  try {
-    log(hostLog, "Sending image information...");
-
-    conn.send({
-      type: "meta",
-      name: hostedFile.name,
-      size: hostedBytes.length,
-      mime: hostedFile.type || "application/octet-stream",
-      hash: hostedHash
-    });
-
-    const total = hostedBytes.length;
-
-    for (
-      let offset = 0;
-      offset < total;
-      offset += CHUNK_SIZE
-    ) {
-      if (!conn.open) {
-        throw new Error("Receiver disconnected.");
-      }
-
-      const chunk = hostedBytes.slice(
-        offset,
-        Math.min(offset + CHUNK_SIZE, total)
-      );
-
-      conn.send({
-        type: "chunk",
-        data: chunk.buffer
-      });
-
-      const percent = Math.floor(
-        ((offset + chunk.length) / total) * 100
-      );
-
-      progress(
-        $("hostProgressBar"),
-        $("hostProgressText"),
-        percent,
-        "Sending image: " + percent + "%"
-      );
-
-      // Avoid overwhelming the WebRTC data channel.
-      await delay(3);
-    }
-
-    conn.send({
-      type: "done"
-    });
-
-    log(hostLog, "Image sent successfully.");
-
-    progress(
-      $("hostProgressBar"),
-      $("hostProgressText"),
-      100,
-      "Transfer sent!"
-    );
-
-  } catch (error) {
-    log(hostLog, "Transfer error: " + error.message);
-  }
-});
-
-$("rejectBtn").addEventListener("click", () => {
-  if (pendingConnection) {
-    pendingConnection.send({
-      type: "rejected"
-    });
-
-    pendingConnection.close();
-    pendingConnection = null;
-  }
-
-  incoming.classList.add("hidden");
-  log(hostLog, "Connection rejected.");
-});
-
-// ==========================================
-// RECEIVER
-// ==========================================
-
-connectBtn.addEventListener("click", () => {
-  const id = remoteId.value.trim().toUpperCase();
-
-  if (!id) {
-    alert("Enter the host ID.");
-    return;
-  }
-
-  if (receiverPeer) {
-    receiverPeer.destroy();
-    receiverPeer = null;
-  }
-
-  receiverConnection = null;
-
-  connectBtn.disabled = true;
-  connectBtn.textContent = "Connecting...";
-
-  log(receiverLog, "Connecting to PeerJS...");
-
-  receiverPeer = new Peer({
-    debug: 1,
-    config: ICE_CONFIG
-  });
-
-  receiverPeer.on("open", () => {
-    log(receiverLog, "Finding host: " + id);
-
-    const conn = receiverPeer.connect(id, {
-      reliable: true
-    });
-
-    receiverConnection = conn;
-
-    setupReceiver(conn);
-  });
-
-  receiverPeer.on("error", error => {
-    console.error(error);
-
-    log(
-      receiverLog,
-      "Connection error: " + error.message
-    );
-
-    resetReceiver();
-  });
-});
-
-let receivingChunks = [];
-let receivedBytes = 0;
-let transferMetadata = null;
-
-function setupReceiver(conn) {
   conn.on("open", () => {
-    log(receiverLog, "Connected! Requesting image...");
-
     conn.send({
-      type: "request"
+      type: "hello",
+      passwordRequired: Boolean(hostedPassword),
+      fileName: hostedFile.name,
+      size: hostedFile.size,
+      mime: hostedFile.type
     });
   });
 
   conn.on("data", async message => {
-    try {
-      if (!message || typeof message !== "object") {
-        return;
-      }
+    if (!message || typeof message !== "object") return;
 
-      if (message.type === "busy") {
-        log(receiverLog, "Host is busy.");
-        resetReceiver();
-        return;
+    if (message.type === "request") {
+      if (!hostedPassword) {
+        sendFile(session);
       }
+    }
 
-      if (message.type === "rejected") {
-        log(receiverLog, "Host rejected the request.");
-        resetReceiver();
-        return;
-      }
+    if (message.type === "authenticate") {
+      if (!hostedPassword || session.busy) return;
 
-      if (message.type === "meta") {
-        if (
-          !Number.isSafeInteger(message.size) ||
-          message.size <= 0 ||
-          message.size > MAX_SIZE
-        ) {
-          throw new Error("Invalid image size.");
+      session.attempts++;
+
+      if (message.password === hostedPassword) {
+        conn.send({ type: "unlocked" });
+        sendFile(session);
+      } else {
+        conn.send({
+          type: "wrong-password",
+          remaining: Math.max(
+            0,
+            MAX_PASSWORD_ATTEMPTS - session.attempts
+          )
+        });
+
+        if (session.attempts >= MAX_PASSWORD_ATTEMPTS) {
+          conn.send({ type: "locked" });
+          conn.close();
         }
-
-        transferMetadata = message;
-        receivingChunks = [];
-        receivedBytes = 0;
-
-        $("receiverProgress").classList.remove("hidden");
-
-        log(
-          receiverLog,
-          "Receiving: " + message.name
-        );
-
-        return;
       }
-
-      if (message.type === "chunk") {
-        if (!transferMetadata) {
-          throw new Error("Unexpected image data.");
-        }
-
-        let bytes;
-
-        if (message.data instanceof ArrayBuffer) {
-          bytes = new Uint8Array(message.data);
-        } else if (ArrayBuffer.isView(message.data)) {
-          bytes = new Uint8Array(
-            message.data.buffer,
-            message.data.byteOffset,
-            message.data.byteLength
-          );
-        } else {
-          throw new Error("Invalid data chunk.");
-        }
-
-        receivedBytes += bytes.length;
-
-        if (receivedBytes > transferMetadata.size) {
-          throw new Error("Received more data than expected.");
-        }
-
-        receivingChunks.push(bytes);
-
-        const percent = Math.floor(
-          (receivedBytes / transferMetadata.size) * 100
-        );
-
-        progress(
-          $("receiverProgressBar"),
-          $("receiverProgressText"),
-          percent,
-          "Receiving image: " + percent + "%"
-        );
-
-        return;
-      }
-
-      if (message.type === "done") {
-        await finishTransfer();
-      }
-
-    } catch (error) {
-      log(receiverLog, "Transfer error: " + error.message);
-      resetReceiver();
     }
   });
 
   conn.on("close", () => {
-    if (transferMetadata && receivedBytes < transferMetadata.size) {
-      log(receiverLog, "Connection closed before transfer finished.");
-    }
+    hostSessions.delete(conn.peer);
+    updatePeerCount();
+    updateHostSpeed();
+    if (session.element) session.element.remove();
   });
 
   conn.on("error", error => {
-    log(receiverLog, "Connection error: " + error.message);
-    resetReceiver();
+    console.error("Peer error:", error);
   });
 }
 
-// ==========================================
-// VERIFY AND DISPLAY
-// ==========================================
+// ========================================
+// HOST RECEIVER CARDS
+// ========================================
 
-async function finishTransfer() {
-  if (!transferMetadata) {
-    throw new Error("Missing image metadata.");
-  }
+function createPeerElement(session) {
+  const item = document.createElement("div");
+  item.className = "peeritem";
 
-  if (receivedBytes !== transferMetadata.size) {
-    throw new Error("Incomplete image received.");
-  }
+  const name = document.createElement("strong");
+  name.textContent = "Receiver: " + session.conn.peer;
 
-  log(receiverLog, "Verifying image integrity...");
+  const detail = document.createElement("div");
+  detail.className = "log";
+  detail.textContent = "Connected";
 
-  const finalBytes = new Uint8Array(receivedBytes);
+  const meter = document.createElement("div");
+  meter.className = "progress";
 
-  let offset = 0;
+  const bar = document.createElement("div");
+  meter.appendChild(bar);
 
-  for (const chunk of receivingChunks) {
-    finalBytes.set(chunk, offset);
-    offset += chunk.length;
-  }
+  const speed = document.createElement("div");
+  speed.className = "meter";
+  speed.textContent = "Waiting for request";
 
-  const hash = await sha256(finalBytes);
+  item.append(name, detail, meter, speed);
+  $("peerList").prepend(item);
 
-  if (hash !== transferMetadata.hash) {
-    throw new Error("SHA-256 verification failed.");
-  }
-
-  const blob = new Blob(
-    [finalBytes],
-    { type: transferMetadata.mime }
-  );
-
-  if (objectURL) {
-    URL.revokeObjectURL(objectURL);
-  }
-
-  objectURL = URL.createObjectURL(blob);
-
-  const img = document.createElement("img");
-
-  img.alt = "Received image";
-  img.src = objectURL;
-
-  img.onload = () => {
-    preview.innerHTML = "";
-    preview.appendChild(img);
-
-    const info = document.createElement("p");
-
-    info.textContent =
-      transferMetadata.name +
-      " • " +
-      (blob.size / 1024).toFixed(1) +
-      " KB • SHA-256 verified";
-
-    preview.appendChild(info);
-
-    const download = document.createElement("a");
-
-    download.href = objectURL;
-    download.download = transferMetadata.name;
-
-    download.textContent = "Download original image";
-    download.style.display = "inline-block";
-    download.style.marginTop = "12px";
-    download.style.color = "#38bdf8";
-
-    preview.appendChild(download);
-  };
-
-  img.onerror = () => {
-    log(receiverLog, "Received data is not a displayable image.");
-  };
-
-  log(
-    receiverLog,
-    "Success! Image received and SHA-256 verified."
-  );
-
-  progress(
-    $("receiverProgressBar"),
-    $("receiverProgressText"),
-    100,
-    "Transfer complete!"
-  );
-
-  receiverConnection = null;
-  transferMetadata = null;
-  receivingChunks = [];
-  receivedBytes = 0;
-
-  connectBtn.disabled = false;
-  connectBtn.textContent = "Connect & Request Image";
+  session.element = item;
+  session.detail = detail;
+  session.bar = bar;
+  session.speedLabel = speed;
 }
 
-function resetReceiver() {
-  connectBtn.disabled = false;
-  connectBtn.textContent = "Connect & Request Image";
+// ========================================
+// HOST FILE TRANSFER
+// ========================================
 
-  if (receiverPeer) {
-    receiverPeer.destroy();
-    receiverPeer = null;
+async function waitForBuffer(conn) {
+  const channel = conn.dataChannel;
+
+  while (
+    conn.open &&
+    channel &&
+    channel.bufferedAmount > 1024 * 1024
+  ) {
+    await sleep(10);
   }
 
-  receiverConnection = null;
+  if (!conn.open) {
+    throw new Error("Receiver disconnected.");
+  }
 }
 
-// ==========================================
-// STOP HOSTING
-// ==========================================
+async function sendFile(session) {
+  if (session.busy) return;
+
+  session.busy = true;
+
+  const conn = session.conn;
+  const start = performance.now();
+
+  try {
+    session.sent = 0;
+    session.started = start;
+    session.detail.textContent = "Sending file...";
+
+    conn.send({
+      type: "file-start",
+      name: hostedFile.name,
+      size: hostedFile.size,
+      mime: hostedFile.type || "application/octet-stream"
+    });
+
+    for (
+      let offset = 0;
+      offset < hostedFile.size;
+      offset += CHUNK_SIZE
+    ) {
+      if (!conn.open) throw new Error("Connection closed.");
+
+      await waitForBuffer(conn);
+
+      const blob = hostedFile.slice(
+        offset,
+        Math.min(offset + CHUNK_SIZE, hostedFile.size)
+      );
+
+      const buffer = await blob.arrayBuffer();
+
+      conn.send({
+        type: "chunk",
+        data: buffer
+      });
+
+      session.sent += buffer.byteLength;
+
+      const elapsed = (performance.now() - start) / 1000;
+      session.speed = session.sent / Math.max(elapsed, 0.001);
+
+      const percent = session.sent / hostedFile.size * 100;
+
+      session.bar.style.width = percent + "%";
+      session.detail.textContent =
+        Math.floor(percent) + "% • " + formatSize(session.sent);
+
+      session.speedLabel.textContent =
+        formatSpeed(session.speed) +
+        " • " + formatSize(session.sent);
+
+      updateHostSpeed();
+    }
+
+    await waitForBuffer(conn);
+
+    conn.send({
+      type: "file-end"
+    });
+
+    const elapsed = (performance.now() - start) / 1000;
+
+    session.speed = hostedFile.size / Math.max(elapsed, 0.001);
+
+    session.detail.textContent = "✓ Transfer completed";
+    session.speedLabel.textContent =
+      formatSize(hostedFile.size) +
+      " • " + formatSpeed(session.speed) +
+      " • " + elapsed.toFixed(2) + " seconds";
+
+    updateHostSpeed();
+
+  } catch (error) {
+    session.detail.textContent = "Transfer failed: " + error.message;
+  } finally {
+    session.busy = false;
+  }
+}
+
+// ========================================
+// STOP HOST
+// ========================================
 
 $("stopBtn").addEventListener("click", () => {
   if (hostPeer) {
@@ -1005,39 +848,32 @@ $("stopBtn").addEventListener("click", () => {
     hostPeer = null;
   }
 
-  if (objectURL) {
-    URL.revokeObjectURL(objectURL);
-    objectURL = null;
-  }
+  hostSessions.clear();
 
   hostedFile = null;
-  hostedBytes = null;
-  hostedHash = null;
+  hostedPassword = "";
 
-  pendingConnection = null;
-  activeHostConnection = null;
+  $("peerList").innerHTML = "";
+  $("hostPanel").classList.add("hidden");
+  $("hostBtn").classList.remove("hidden");
 
-  hostPanel.classList.add("hidden");
-  hostBtn.classList.remove("hidden");
-
-  hostBtn.disabled = false;
-  hostBtn.textContent = "Start Hosting";
+  $("hostBtn").disabled = false;
+  $("hostBtn").textContent = "Start Hosting";
 
   $("qrPanel").classList.add("hidden");
-  incoming.classList.add("hidden");
 
-  log(hostLog, "Hosting stopped.");
+  log("hostLog", "Hosting stopped.");
+  updatePeerCount();
 
-  setStatus("Hosting stopped.", "normal");
+  status("Hosting stopped.");
 });
 
-// ==========================================
-// COPY ID
-// ==========================================
+// ========================================
+// COPY ID AND QR
+// ========================================
 
 $("copyId").addEventListener("click", async () => {
-  await copyText(peerIdDisplay.textContent);
-
+  await copy($("peerId").textContent);
   $("copyId").textContent = "Copied!";
 
   setTimeout(() => {
@@ -1045,17 +881,11 @@ $("copyId").addEventListener("click", async () => {
   }, 1500);
 });
 
-// ==========================================
-// QR CODE
-// ==========================================
-
 $("qrBtn").addEventListener("click", () => {
-  const id = peerIdDisplay.textContent;
-
-  const url = new URL(window.location.href);
+  const url = new URL(location.href);
   url.search = "";
   url.hash = "";
-  url.searchParams.set("id", id);
+  url.searchParams.set("id", $("peerId").textContent);
 
   $("qrCode").innerHTML = "";
   $("qrPanel").classList.remove("hidden");
@@ -1068,36 +898,431 @@ $("qrBtn").addEventListener("click", () => {
   });
 });
 
-// ==========================================
-// AUTO-FILL ID FROM URL
-// ==========================================
+// ========================================
+// RECEIVER CONNECTION
+// ========================================
 
-const params = new URLSearchParams(
-  window.location.search
-);
-
-const sharedId = params.get("id");
-
-if (sharedId) {
-  remoteId.value = sharedId.toUpperCase();
-  log(receiverLog, "Host ID loaded from shared link.");
-}
-
-// ==========================================
-// CLEANUP
-// ==========================================
-
-window.addEventListener("beforeunload", () => {
-  if (objectURL) {
-    URL.revokeObjectURL(objectURL);
-  }
-
-  if (hostPeer) {
-    hostPeer.destroy();
+function connectToHost(id) {
+  if (!id || !/^\d{5}[A-Z]$/.test(id)) {
+    log("receiverLog", "Invalid ID. Expected 5 digits + 1 letter.");
+    return;
   }
 
   if (receiverPeer) {
     receiverPeer.destroy();
+    receiverPeer = null;
+  }
+
+  if (receiverObjectURL) {
+    URL.revokeObjectURL(receiverObjectURL);
+    receiverObjectURL = null;
+  }
+
+  $("receivedResult").classList.add("hidden");
+  $("passwordReceiver").classList.add("hidden");
+  $("receiverProgress").classList.add("hidden");
+  $("preview").innerHTML = "";
+
+  passwordAttempts = 0;
+  receiverBytes = 0;
+  transfer = null;
+
+  $("connectBtn").disabled = true;
+  $("connectBtn").textContent = "Connecting...";
+
+  log("receiverLog", "Connecting to " + id + "...");
+
+  receiverPeer = new Peer({
+    config: ICE_CONFIG,
+    debug: 0
+  });
+
+  receiverPeer.on("open", () => {
+    const conn = receiverPeer.connect(id, {
+      reliable: true
+    });
+
+    receiverConn = conn;
+    setupReceiver(conn);
+  });
+
+  receiverPeer.on("error", error => {
+    log("receiverLog", "Connection failed: " + error.message);
+    resetReceiver();
+  });
+}
+
+function setupReceiver(conn) {
+  conn.on("open", () => {
+    log("receiverLog", "Connected. Waiting for host...");
+  });
+
+  conn.on("data", message => {
+    if (!message || typeof message !== "object") return;
+
+    if (message.type === "busy") {
+      log("receiverLog", "Host is currently busy.");
+      resetReceiver();
+      return;
+    }
+
+    if (message.type === "hello") {
+      if (message.passwordRequired) {
+        $("passwordReceiver").classList.remove("hidden");
+        log("receiverLog", "Password required.");
+      } else {
+        log("receiverLog", "Requesting file automatically...");
+        conn.send({ type: "request" });
+      }
+    }
+
+    if (message.type === "unlocked") {
+      $("passwordReceiver").classList.add("hidden");
+      log("receiverLog", "Password accepted. Download starting...");
+    }
+
+    if (message.type === "wrong-password") {
+      passwordAttempts++;
+      log(
+        "receiverLog",
+        "Incorrect password. Remaining attempts: " +
+        message.remaining
+      );
+    }
+
+    if (message.type === "locked") {
+      log("receiverLog", "Too many incorrect attempts.");
+      resetReceiver();
+    }
+
+    if (message.type === "file-start") {
+      startReceiving(message);
+    }
+
+    if (message.type === "chunk") {
+      receiveChunk(message);
+    }
+
+    if (message.type === "file-end") {
+      finishReceiving();
+    }
+  });
+
+  conn.on("close", () => {
+    if (transfer) {
+      log("receiverLog", "Connection closed before transfer completed.");
+    }
+  });
+
+  conn.on("error", error => {
+    log("receiverLog", "Transfer error: " + error.message);
+    resetReceiver();
+  });
+}
+
+// ========================================
+// PASSWORD SUBMISSION
+// ========================================
+
+$("passwordSubmit").addEventListener("click", () => {
+  const password = $("receiverPassword").value;
+
+  if (!password) {
+    alert("Enter the password.");
+    return;
+  }
+
+  if (!receiverConn || !receiverConn.open) {
+    log("receiverLog", "Connection lost.");
+    return;
+  }
+
+  receiverConn.send({
+    type: "authenticate",
+    password
+  });
+
+  $("passwordSubmit").disabled = true;
+
+  setTimeout(() => {
+    $("passwordSubmit").disabled = false;
+  }, 500);
+});
+
+// ========================================
+// RECEIVING FILE
+// ========================================
+
+function startReceiving(meta) {
+  if (
+    !Number.isSafeInteger(meta.size) ||
+    meta.size <= 0 ||
+    meta.size > MAX_SIZE
+  ) {
+    log("receiverLog", "File exceeds the allowed size.");
+    resetReceiver();
+    return;
+  }
+
+  transfer = {
+    name: String(meta.name || "download"),
+    size: meta.size,
+    mime: String(meta.mime || "application/octet-stream"),
+    chunks: [],
+    received: 0,
+    start: performance.now(),
+    lastUpdate: performance.now(),
+    lastBytes: 0
+  };
+
+  $("receiverProgress").classList.remove("hidden");
+
+  $("receiverProgressBar").style.width = "0%";
+
+  log(
+    "receiverLog",
+    "Receiving " + transfer.name +
+    " (" + formatSize(transfer.size) + ")"
+  );
+}
+
+function receiveChunk(message) {
+  if (!transfer) return;
+
+  let bytes;
+
+  if (message.data instanceof ArrayBuffer) {
+    bytes = new Uint8Array(message.data);
+  } else if (ArrayBuffer.isView(message.data)) {
+    bytes = new Uint8Array(
+      message.data.buffer,
+      message.data.byteOffset,
+      message.data.byteLength
+    );
+  } else {
+    return;
+  }
+
+  if (transfer.received + bytes.byteLength > transfer.size) {
+    log("receiverLog", "Invalid transfer size.");
+    resetReceiver();
+    return;
+  }
+
+  transfer.chunks.push(bytes);
+  transfer.received += bytes.byteLength;
+
+  const now = performance.now();
+  const elapsed = (now - transfer.lastUpdate) / 1000;
+
+  let speed = 0;
+
+  if (elapsed >= 0.3) {
+    speed = (transfer.received - transfer.lastBytes) / elapsed;
+
+    transfer.lastBytes = transfer.received;
+    transfer.lastUpdate = now;
+  }
+
+  const percent = transfer.received / transfer.size * 100;
+
+  $("receiverProgressBar").style.width = percent + "%";
+  $("receiverProgressText").textContent =
+    Math.floor(percent) + "% • " +
+    formatSize(transfer.received);
+
+  if (speed > 0) {
+    $("receiverSpeed").textContent = formatSpeed(speed);
+  }
+}
+
+// ========================================
+// FILE PREVIEW
+// ========================================
+
+function showFilePreview(blob, filename, mime) {
+  const preview = $("preview");
+  preview.innerHTML = "";
+
+  const lower = filename.toLowerCase();
+  const type = mime.toLowerCase();
+
+  if (type.startsWith("image/")) {
+    const img = document.createElement("img");
+    img.src = receiverObjectURL;
+    img.alt = "Received image";
+    preview.appendChild(img);
+  }
+
+  else if (type.startsWith("video/")) {
+    const video = document.createElement("video");
+    video.src = receiverObjectURL;
+    video.controls = true;
+    video.playsInline = true;
+    preview.appendChild(video);
+  }
+
+  else if (type.startsWith("audio/")) {
+    const audio = document.createElement("audio");
+    audio.src = receiverObjectURL;
+    audio.controls = true;
+    preview.appendChild(audio);
+  }
+
+  else if (
+    type === "application/pdf" ||
+    lower.endsWith(".pdf")
+  ) {
+    const iframe = document.createElement("iframe");
+    iframe.src = receiverObjectURL;
+    iframe.title = "PDF preview";
+    preview.appendChild(iframe);
+  }
+
+  else if (
+    type.startsWith("text/") ||
+    /\.(txt|md|json|csv|xml|js|css|html|py|log|yaml|yml|ini|sh|c|cpp|java)$/i.test(lower)
+  ) {
+    const pre = document.createElement("pre");
+    pre.className = "textpreview";
+
+    blob.text().then(text => {
+      pre.textContent = text;
+      preview.appendChild(pre);
+    });
+  }
+
+  else {
+    const icon = document.createElement("div");
+    icon.style.fontSize = "65px";
+    icon.textContent = "📦";
+    preview.appendChild(icon);
+
+    const message = document.createElement("p");
+    message.textContent =
+      "Preview unavailable for this file type. You can still download it.";
+    preview.appendChild(message);
+  }
+}
+
+// ========================================
+// FINISH TRANSFER
+// ========================================
+
+async function finishReceiving() {
+  if (!transfer) return;
+
+  const current = transfer;
+
+  if (current.received !== current.size) {
+    log("receiverLog", "Incomplete file received.");
+    resetReceiver();
+    return;
+  }
+
+  const elapsed = (performance.now() - current.start) / 1000;
+  const averageSpeed = current.size / Math.max(elapsed, 0.001);
+
+  const blob = new Blob(
+    current.chunks,
+    { type: current.mime }
+  );
+
+  if (receiverObjectURL) {
+    URL.revokeObjectURL(receiverObjectURL);
+  }
+
+  receiverObjectURL = URL.createObjectURL(blob);
+
+  $("receivedInfo").textContent =
+    "📁 " + current.name +
+    "\nSize: " + formatSize(current.size) +
+    "\nType: " + current.mime +
+    "\nTime: " + elapsed.toFixed(2) + " seconds" +
+    "\nAverage speed: " + formatSpeed(averageSpeed);
+
+  $("downloadBtn").href = receiverObjectURL;
+  $("downloadBtn").download = current.name;
+
+  $("receivedResult").classList.remove("hidden");
+
+  showFilePreview(blob, current.name, current.mime);
+
+  $("receiverProgressBar").style.width = "100%";
+  $("receiverProgressText").textContent = "100% • Complete";
+  $("receiverSpeed").textContent = formatSpeed(averageSpeed);
+
+  log("receiverLog", "✓ File received successfully!");
+
+  transfer = null;
+
+  $("connectBtn").disabled = false;
+  $("connectBtn").textContent = "Connect & Request File";
+
+  receiverConn = null;
+}
+
+// ========================================
+// RESET
+// ========================================
+
+function resetReceiver() {
+  if (receiverPeer) {
+    receiverPeer.destroy();
+    receiverPeer = null;
+  }
+
+  receiverConn = null;
+
+  $("connectBtn").disabled = false;
+  $("connectBtn").textContent = "Connect & Request File";
+  $("passwordSubmit").disabled = false;
+}
+
+// ========================================
+// CONNECT BUTTON
+// ========================================
+
+$("connectBtn").addEventListener("click", () => {
+  connectToHost($("remoteId").value.trim().toUpperCase());
+});
+
+$("remoteId").addEventListener("input", () => {
+  $("remoteId").value = $("remoteId").value
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 6);
+});
+
+// ========================================
+// URL AUTO-CONNECT
+// ========================================
+
+const urlParams = new URLSearchParams(location.search);
+const autoID = urlParams.get("id");
+
+if (autoID) {
+  $("remoteId").value = autoID.toUpperCase();
+
+  if (/^\d{5}[A-Z]$/.test(autoID.toUpperCase())) {
+    log("receiverLog", "Sharing ID detected. Connecting automatically...");
+
+    setTimeout(() => {
+      connectToHost(autoID.toUpperCase());
+    }, 500);
+  }
+}
+
+// ========================================
+// CLEANUP
+// ========================================
+
+window.addEventListener("beforeunload", () => {
+  if (hostPeer) hostPeer.destroy();
+  if (receiverPeer) receiverPeer.destroy();
+
+  if (receiverObjectURL) {
+    URL.revokeObjectURL(receiverObjectURL);
   }
 });
 
