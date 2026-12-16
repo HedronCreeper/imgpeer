@@ -15,7 +15,7 @@
       --accent-hover: #0284c7;
       --success: #22c55e;
       --warn: #f59e0b;
-      --err: #ef4444;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -51,7 +51,6 @@
       border-radius: 8px;
       background: #0b1120;
       border: 1px solid var(--border);
-      word-break: break-word;
     }
     .dot {
       width: 10px;
@@ -59,9 +58,10 @@
       border-radius: 50%;
       background: var(--warn);
       flex-shrink: 0;
+      transition: background 0.3s;
     }
     .dot.ready { background: var(--success); }
-    .dot.error { background: var(--err); }
+    .dot.error { background: var(--danger); }
     input[type="file"], input[type="text"] {
       width: 100%;
       padding: 0.75rem;
@@ -110,6 +110,7 @@
       margin-top: 0.75rem;
       font-size: 0.82rem;
       color: var(--warn);
+      line-height: 1.4;
     }
     .preview-area {
       margin-top: 1rem;
@@ -121,39 +122,52 @@
       border-radius: 8px;
       border: 1px solid var(--border);
       margin-bottom: 0.75rem;
+      object-fit: contain;
     }
     .log {
       font-size: 0.85rem;
       color: var(--muted);
       margin-top: 0.5rem;
+      line-height: 1.4;
     }
   </style>
+
+  <!-- Pre-load environment polyfills to prevent ESM loader crashes -->
+  <script>
+    window.global = window;
+    window.process = window.process || { env: { NODE_ENV: 'production' } };
+    window.addEventListener('error', (e) => {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      if (dot) dot.className = 'dot error';
+      if (text) text.textContent = `Script Error: ${e.message || e}`;
+    });
+  </script>
 </head>
 <body>
   <div class="container">
     <div class="card">
       <h1>Live Browser IPFS Image Share</h1>
-      <p>Encode any image (&lt; 5 MB) into a ~59-character IPFS CID string hosted directly from your browser tab. No database required.</p>
+      <p>Encode any image (&lt; 5 MB) into an IPFS CID string hosted directly from your browser. No centralized database required.</p>
       <div class="status-bar">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Downloading Helia IPFS libraries from CDN...</span>
+        <span id="statusText">Starting in-browser IPFS node...</span>
       </div>
     </div>
 
     <!-- HOST / ENCODE SECTION -->
     <div class="card">
-      <h2>1. Host Image & Get Short String (CID)</h2>
+      <h2>1. Host Image &amp; Get Short String (CID)</h2>
       <input type="file" id="fileInput" accept="image/*" disabled />
-      <button id="hostBtn" disabled>Generate CID & Host</button>
-
+      <button id="hostBtn" disabled>Generate CID &amp; Host</button>
       <div class="cid-box" id="cidBox">
         <div style="font-size: 0.82rem; color: var(--muted);">Your Shareable CID String:</div>
         <div class="cid-row">
           <div class="cid-text" id="cidOutput"></div>
-          <button id="copyBtn" style="padding: 0.45rem 0.8rem; font-size: 0.85rem;">Copy</button>
+          <button id="copyBtn" type="button" style="padding: 0.45rem 0.8rem; font-size: 0.85rem;">Copy</button>
         </div>
         <div class="warning-note">
-          ⚠️ Keep this browser tab open and your device awake! If you close this tab or disconnect, the CID will stop loading for others.
+          ⚠️ <strong>Keep this browser tab open!</strong> Browser nodes host files in-memory. If you close this tab, peers will lose direct access to your local blockstore.
         </div>
       </div>
     </div>
@@ -161,25 +175,19 @@
     <!-- RETRIEVE / DECODE SECTION -->
     <div class="card">
       <h2>2. Retrieve Image from CID</h2>
-      <input type="text" id="cidInput" placeholder="Paste ~59-character CID (e.g. bafkrei...)" />
-      <button id="fetchBtn" disabled>Fetch & Decode Image</button>
+      <input type="text" id="cidInput" placeholder="Paste CID (e.g. bafkrei... or bafybei...)" />
+      <button id="fetchBtn" disabled>Fetch &amp; Decode Image</button>
       <div class="log" id="fetchLog"></div>
       <div class="preview-area" id="previewArea"></div>
     </div>
   </div>
 
-  <script>
-    window.addEventListener('error', (e) => {
-      const statusDot = document.getElementById('statusDot');
-      const statusText = document.getElementById('statusText');
-      if (statusDot && statusText) {
-        statusDot.classList.add('error');
-        statusText.textContent = 'Script Error: ' + e.message;
-      }
-    });
-  </script>
-
   <script type="module">
+    // Corrected package paths with exact ESM versions
+    import { createHelia } from 'https://esm.sh/helia@5.2.0';
+    import { unixfs } from 'https://esm.sh/@helia/unixfs@4.0.1';
+    import { CID } from 'https://esm.sh/multiformats@13.3.1/cid';
+
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
     const fileInput = document.getElementById('fileInput');
@@ -192,43 +200,83 @@
     const fetchLog = document.getElementById('fetchLog');
     const previewArea = document.getElementById('previewArea');
 
-    let heliaNode;
-    let fs;
-    let verifiedFetch;
+    let heliaNode = null;
+    let fs = null;
+    let currentObjectUrl = null;
+
+    // Optional: Local IndexedDB persistent layer so images persist across tab refreshes
+    const DB_NAME = 'helia_browser_cache';
+    const STORE_NAME = 'images';
+
+    function openCacheDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveToCache(cidStr, uint8Array, mime) {
+      try {
+        const db = await openCacheDB();
+        if (!db) return;
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ data: uint8Array, mime }, cidStr);
+      } catch (err) {
+        console.warn('Cache write error:', err);
+      }
+    }
+
+    async function getFromCache(cidStr) {
+      try {
+        const db = await openCacheDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(cidStr);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    // Inspect byte signatures to guarantee proper image rendering
+    function detectMimeType(bytes) {
+      if (bytes.length >= 4) {
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
+        if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+        if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+        if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+      }
+      return 'image/png';
+    }
 
     async function initIPFS() {
       try {
-        // Dynamically import explicit ESM packages from jsDelivr
-        const [
-          { createHelia },
-          { unixfs },
-          { createVerifiedFetch }
-        ] = await Promise.all([
-          import('https://jsdelivr.net'),
-          import('https://jsdelivr.net'),
-          import('https://jsdelivr.net')
-        ]);
-
-        statusText.textContent = 'Initializing libp2p browser node...';
-
+        statusText.textContent = 'Initializing Helia IPFS node...';
         heliaNode = await createHelia();
         fs = unixfs(heliaNode);
-        verifiedFetch = await createVerifiedFetch(heliaNode);
 
-        statusDot.classList.add('ready');
-        statusText.textContent = `Node Online • Peer ID: ${heliaNode.libp2p.peerId.toString().slice(0, 16)}...`;
+        const peerId = heliaNode.libp2p?.peerId?.toString() || 'Active';
+        statusDot.className = 'dot ready';
+        statusText.textContent = `Node Online • Peer ID: ${peerId.slice(0, 16)}...`;
+
         fileInput.disabled = false;
         hostBtn.disabled = false;
         fetchBtn.disabled = false;
 
+        // Auto-decode if CID is passed via URL hash (#bafkrei...)
         if (window.location.hash.length > 10) {
           cidInput.value = window.location.hash.slice(1).trim();
           retrieveImage();
         }
       } catch (err) {
-        statusDot.classList.add('error');
+        statusDot.className = 'dot error';
         statusText.textContent = `Failed to start node: ${err.message}`;
-        console.error(err);
+        console.error('Node Init Failure:', err);
       }
     }
 
@@ -238,72 +286,153 @@
       if (file.size > 5 * 1024 * 1024) return alert('Please pick an image smaller than 5 MB.');
 
       hostBtn.disabled = true;
-      hostBtn.textContent = 'Hashing & Announcing...';
+      hostBtn.textContent = 'Encoding & Storing...';
 
       try {
         const buffer = await file.arrayBuffer();
         const bytes = new Uint8Array(buffer);
 
+        // Add file bytes to local UnixFS instance
         const cid = await fs.addBytes(bytes);
         const cidStr = cid.toString();
+
+        // Also persist locally in IndexedDB to retain across tabs
+        await saveToCache(cidStr, bytes, file.type || detectMimeType(bytes));
 
         cidOutput.textContent = cidStr;
         cidBox.style.display = 'block';
         window.location.hash = cidStr;
       } catch (err) {
         alert('Error hosting image: ' + err.message);
+        console.error(err);
       } finally {
         hostBtn.disabled = false;
         hostBtn.textContent = 'Generate CID & Host';
       }
     });
 
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(cidOutput.textContent);
+    copyBtn.addEventListener('click', async () => {
+      const text = cidOutput.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+      }
       copyBtn.textContent = 'Copied!';
       setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
     });
 
     async function retrieveImage() {
-      const cidStr = cidInput.value.trim();
-      if (!cidStr) return;
+      let rawInput = cidInput.value.trim();
+      if (!rawInput) return;
+
+      // Clean protocol prefixes if pasted (e.g. "ipfs://bafy..." -> "bafy...")
+      const cidStr = rawInput.replace(/^ipfs:\/\//, '').replace(/^\/ipfs\//, '').trim();
 
       fetchBtn.disabled = true;
       previewArea.innerHTML = '';
-      fetchLog.textContent = 'Searching IPFS peer-to-peer network for host... (this may take 10–30 seconds)';
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+
+      fetchLog.textContent = 'Reading from IPFS node...';
 
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 45000);
+        let parsedCid;
+        try {
+          parsedCid = CID.parse(cidStr);
+        } catch {
+          throw new Error('Invalid CID string format.');
+        }
 
-        const response = await verifiedFetch(`ipfs://${cidStr}`, {
-          signal: controller.signal
-        });
-        clearTimeout(timeout);
+        let blob = null;
 
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        // 1. First attempt: Stream directly from the in-browser Helia UnixFS node
+        try {
+          const controller = new AbortController();
+          const localTimeout = setTimeout(() => controller.abort(), 3500);
 
-        const blob = await response.blob();
-        const objectUrl = URL.createObjectURL(blob);
+          const chunks = [];
+          for await (const chunk of fs.cat(parsedCid, { signal: controller.signal })) {
+            chunks.push(chunk);
+          }
+          clearTimeout(localTimeout);
 
-        fetchLog.textContent = `Decoded successfully (${(blob.size / 1024).toFixed(1)} KB)`;
+          if (chunks.length > 0) {
+            const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+            const merged = new Uint8Array(totalLen);
+            let offset = 0;
+            for (const chunk of chunks) {
+              merged.set(chunk, offset);
+              offset += chunk.length;
+            }
+            blob = new Blob([merged], { type: detectMimeType(merged) });
+            fetchLog.textContent = `Retrieved locally from browser node (${(blob.size / 1024).toFixed(1)} KB)`;
+          }
+        } catch {
+          // If local node misses, try local tab storage cache
+        }
 
+        // 2. Second attempt: Check local tab database
+        if (!blob) {
+          const cached = await getFromCache(cidStr);
+          if (cached) {
+            blob = new Blob([cached.data], { type: cached.mime || detectMimeType(cached.data) });
+            fetchLog.textContent = `Loaded from persistent browser cache (${(blob.size / 1024).toFixed(1)} KB)`;
+          }
+        }
+
+        // 3. Third attempt: Query public IPFS gateways (fallback for remote CIDs)
+        if (!blob) {
+          fetchLog.textContent = 'Searching decentralized IPFS gateways...';
+          const gateways = [
+            `https://dweb.link/ipfs/${cidStr}`,
+            `https://ipfs.io/ipfs/${cidStr}`,
+            `https://cloudflare-ipfs.com/ipfs/${cidStr}`
+          ];
+
+          for (const gw of gateways) {
+            try {
+              const res = await fetch(gw, { signal: AbortSignal.timeout(8000) });
+              if (res.ok) {
+                const arrBuf = await res.arrayBuffer();
+                const u8 = new Uint8Array(arrBuf);
+                blob = new Blob([u8], { type: detectMimeType(u8) });
+                fetchLog.textContent = `Retrieved via gateway: ${new URL(gw).hostname}`;
+                break;
+              }
+            } catch {
+              // Try next gateway
+            }
+          }
+        }
+
+        if (!blob) {
+          throw new Error('Image could not be found. If hosted from another browser, ensure that tab is still open and online.');
+        }
+
+        // Render preview
+        currentObjectUrl = URL.createObjectURL(blob);
         const img = document.createElement('img');
-        img.src = objectUrl;
-        img.alt = 'Retrieved IPFS Image';
+        img.src = currentObjectUrl;
+        img.alt = 'Decoded IPFS Image';
 
         const dlLink = document.createElement('a');
-        dlLink.href = objectUrl;
+        dlLink.href = currentObjectUrl;
         dlLink.download = `ipfs-${cidStr.slice(0, 10)}.png`;
         dlLink.innerHTML = '<br><button type="button">Download Original Image</button>';
 
         previewArea.appendChild(img);
         previewArea.appendChild(dlLink);
       } catch (err) {
-        fetchLog.textContent =
-          err.name === 'AbortError'
-            ? 'Timed out: The host device is likely offline or behind a strict firewall.'
-            : `Could not retrieve image: ${err.message}`;
+        fetchLog.textContent = `Error: ${err.message}`;
+        console.error(err);
       } finally {
         fetchBtn.disabled = false;
       }
@@ -311,3 +440,8 @@
 
     fetchBtn.addEventListener('click', retrieveImage);
 
+    // Initialize node
+    initIPFS();
+  </script>
+</body>
+</html>
