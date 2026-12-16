@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peer-to-Peer IPFS Image Host & Decoder</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    h1 { margin: 0 0 0.4rem; font-size: 1.4rem; }
+    h2 { margin: 0 0 1rem; font-size: 1.1rem; color: var(--accent); }
+    p { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+    .dot.ready { background: var(--success); }
+    input[type="file"], input[type="text"] {
+      width: 100%;
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 0.8rem;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.7rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .cid-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.9rem;
+      background: #0b1120;
+      border: 1px solid var(--success);
+      border-radius: 8px;
+      word-break: break-all;
+    }
+    .cid-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+    .cid-text {
+      flex: 1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      color: var(--success);
+    }
+    .warning-note {
+      margin-top: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--warn);
+    }
+    .preview-area {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .preview-area img {
+      max-width: 100%;
+      max-height: 450px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 0.75rem;
+    }
+    .log {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Live Browser IPFS Image Share</h1>
+      <p>Encode any image (&lt; 5 MB) into a ~59-character IPFS CID string hosted directly from your browser tab. No database required.</p>
+      <div class="status-bar">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Starting in-browser IPFS node...</span>
+      </div>
+    </div>
+
+    <!-- HOST / ENCODE SECTION -->
+    <div class="card">
+      <h2>1. Host Image & Get Short String (CID)</h2>
+      <input type="file" id="fileInput" accept="image/*" disabled />
+      <button id="hostBtn" disabled>Generate CID & Host</button>
+
+      <div class="cid-box" id="cidBox">
+        <div style="font-size: 0.82rem; color: var(--muted);">Your Shareable CID String:</div>
+        <div class="cid-row">
+          <div class="cid-text" id="cidOutput"></div>
+          <button id="copyBtn" style="padding: 0.45rem 0.8rem; font-size: 0.85rem;">Copy</button>
+        </div>
+        <div class="warning-note">
+          ⚠️ Keep this browser tab open and your device awake! If you close this tab or disconnect, the CID will stop loading for others.
+        </div>
+      </div>
+    </div>
+
+    <!-- RETRIEVE / DECODE SECTION -->
+    <div class="card">
+      <h2>2. Retrieve Image from CID</h2>
+      <input type="text" id="cidInput" placeholder="Paste ~59-character CID (e.g. bafkrei...)" />
+      <button id="fetchBtn" disabled>Fetch & Decode Image</button>
+      <div class="log" id="fetchLog"></div>
+      <div class="preview-area" id="previewArea"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createHelia } from 'https://esm.sh';
+    import { unixfs } from 'https://esm.sh';
+    import { createVerifiedFetch } from 'https://esm.sh';
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const fileInput = document.getElementById('fileInput');
+    const hostBtn = document.getElementById('hostBtn');
+    const cidBox = document.getElementById('cidBox');
+    const cidOutput = document.getElementById('cidOutput');
+    const copyBtn = document.getElementById('copyBtn');
+    const cidInput = document.getElementById('cidInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const fetchLog = document.getElementById('fetchLog');
+    const previewArea = document.getElementById('previewArea');
+
+    let heliaNode;
+    let fs;
+    let verifiedFetch;
+
+    async function initIPFS() {
+      try {
+        heliaNode = await createHelia();
+        fs = unixfs(heliaNode);
+        verifiedFetch = await createVerifiedFetch(heliaNode);
+
+        statusDot.classList.add('ready');
+        statusText.textContent = `Node Online • Peer ID: ${heliaNode.libp2p.peerId.toString().slice(0, 16)}...`;
+        fileInput.disabled = false;
+        hostBtn.disabled = false;
+        fetchBtn.disabled = false;
+
+        // Auto-fill CID if shared via URL hash (#bafkrei...)
+        if (window.location.hash.length > 10) {
+          cidInput.value = window.location.hash.slice(1).trim();
+          retrieveImage();
+        }
+      } catch (err) {
+        statusText.textContent = `Failed to start node: ${err.message}`;
+      }
+    }
+
+    hostBtn.addEventListener('click', async () => {
+      const file = fileInput.files[0];
+      if (!file) return alert('Please select an image first.');
+      if (file.size > 5 * 1024 * 1024) return alert('Please pick an image smaller than 5 MB.');
+
+      hostBtn.disabled = true;
+      hostBtn.textContent = 'Hashing & Announcing...';
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+
+        // Add file bytes to local Helia node & announce to IPFS DHT
+        const cid = await fs.addBytes(bytes);
+        const cidStr = cid.toString();
+
+        cidOutput.textContent = cidStr;
+        cidBox.style.display = 'block';
+        window.location.hash = cidStr;
+      } catch (err) {
+        alert('Error hosting image: ' + err.message);
+      } finally {
+        hostBtn.disabled = false;
+        hostBtn.textContent = 'Generate CID & Host';
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(cidOutput.textContent);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
+    });
+
+    async function retrieveImage() {
+      const cidStr = cidInput.value.trim();
+      if (!cidStr) return;
+
+      fetchBtn.disabled = true;
+      previewArea.innerHTML = '';
+      fetchLog.textContent = 'Searching IPFS peer-to-peer network for host... (this may take 10–30 seconds)';
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 45000);
+
+        const response = await verifiedFetch(`ipfs://${cidStr}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeout);
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+
+        fetchLog.textContent = `Decoded successfully (${(blob.size / 1024).toFixed(1)} KB)`;
+
+        const img = document.createElement('img');
+        img.src = objectUrl;
+        img.alt = 'Retrieved IPFS Image';
+
+        const dlLink = document.createElement('a');
+        dlLink.href = objectUrl;
+        dlLink.download = `ipfs-${cidStr.slice(0, 10)}.png`;
+        dlLink.innerHTML = '<br><button type="button">Download Original Image</button>';
+
+        previewArea.appendChild(img);
+        previewArea.appendChild(dlLink);
+      } catch (err) {
+        fetchLog.textContent =
+          err.name === 'AbortError'
+            ? 'Timed out: The host device is likely offline or behind a strict firewall.'
+            : `Could not retrieve image: ${err.message}`;
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+
+    fetchBtn.addEventListener('click', retrieveImage);
+
+    initIPFS();
+  </script>
+</body>
+</html>
