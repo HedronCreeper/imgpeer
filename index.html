@@ -1,447 +1,1107 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Peer-to-Peer IPFS Image Host & Decoder</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0284c7;
-      --success: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      padding: 2rem 1rem;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-    }
-    .container {
-      width: 100%;
-      max-width: 680px;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-    }
-    h1 { margin: 0 0 0.4rem; font-size: 1.4rem; }
-    h2 { margin: 0 0 1rem; font-size: 1.1rem; color: var(--accent); }
-    p { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
-    .status-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.85rem;
-      padding: 0.6rem 0.9rem;
-      border-radius: 8px;
-      background: #0b1120;
-      border: 1px solid var(--border);
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--warn);
-      flex-shrink: 0;
-      transition: background 0.3s;
-    }
-    .dot.ready { background: var(--success); }
-    .dot.error { background: var(--danger); }
-    input[type="file"], input[type="text"] {
-      width: 100%;
-      padding: 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0b1120;
-      color: var(--text);
-      font-size: 0.95rem;
-      margin-bottom: 0.8rem;
-    }
-    button {
-      background: var(--accent);
-      color: #0f172a;
-      border: none;
-      padding: 0.7rem 1.2rem;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    button:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .cid-box {
-      display: none;
-      margin-top: 1rem;
-      padding: 0.9rem;
-      background: #0b1120;
-      border: 1px solid var(--success);
-      border-radius: 8px;
-      word-break: break-all;
-    }
-    .cid-row {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-      margin-top: 0.5rem;
-    }
-    .cid-text {
-      flex: 1;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.9rem;
-      color: var(--success);
-    }
-    .warning-note {
-      margin-top: 0.75rem;
-      font-size: 0.82rem;
-      color: var(--warn);
-      line-height: 1.4;
-    }
-    .preview-area {
-      margin-top: 1rem;
-      text-align: center;
-    }
-    .preview-area img {
-      max-width: 100%;
-      max-height: 450px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      margin-bottom: 0.75rem;
-      object-fit: contain;
-    }
-    .log {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 0.5rem;
-      line-height: 1.4;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImagePeer — P2P Image Sharing</title>
 
-  <!-- Pre-load environment polyfills to prevent ESM loader crashes -->
-  <script>
-    window.global = window;
-    window.process = window.process || { env: { NODE_ENV: 'production' } };
-    window.addEventListener('error', (e) => {
-      const dot = document.getElementById('statusDot');
-      const text = document.getElementById('statusText');
-      if (dot) dot.className = 'dot error';
-      if (text) text.textContent = `Script Error: ${e.message || e}`;
-    });
-  </script>
+<!-- PeerJS: WebRTC peer-to-peer networking -->
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+
+<!-- QR code generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root {
+  --bg: #0b1120;
+  --card: #172338;
+  --border: #293a52;
+  --text: #f1f5f9;
+  --muted: #91a4bc;
+  --accent: #38bdf8;
+  --green: #22c55e;
+  --red: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 35px 16px;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+}
+
+.container {
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 22px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+h2 {
+  font-size: 19px;
+  margin: 0 0 12px;
+  color: var(--accent);
+}
+
+p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #0b1528;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  margin-top: 16px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+}
+
+.dot.green { background: var(--green); }
+.dot.red { background: var(--red); }
+
+input[type="file"],
+input[type="text"] {
+  width: 100%;
+  padding: 13px;
+  background: #0b1528;
+  border: 1px solid var(--border);
+  color: white;
+  border-radius: 9px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+button {
+  background: var(--accent);
+  border: 0;
+  padding: 12px 17px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #071525;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #334155;
+  color: white;
+}
+
+.danger {
+  background: #7f1d1d;
+  color: white;
+}
+
+button.full {
+  width: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.id-box {
+  background: #091629;
+  border: 1px solid #166534;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 17px;
+  text-align: center;
+}
+
+.peer-id {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+
+.row {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.row button {
+  flex: 1;
+}
+
+.progress {
+  height: 9px;
+  background: #0b1528;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 13px 0;
+}
+
+.progress div {
+  height: 100%;
+  width: 0%;
+  background: var(--green);
+  transition: width .15s;
+}
+
+.preview {
+  text-align: center;
+  margin-top: 17px;
+}
+
+.preview img {
+  max-width: 100%;
+  max-height: 500px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.log {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+#qrCode {
+  display: inline-block;
+  background: white;
+  padding: 12px;
+  border-radius: 9px;
+}
+
+#incoming {
+  border: 1px solid #b45309;
+  background: #422006;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  padding: 12px;
+}
+</style>
 </head>
+
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Live Browser IPFS Image Share</h1>
-      <p>Encode any image (&lt; 5 MB) into an IPFS CID string hosted directly from your browser. No centralized database required.</p>
-      <div class="status-bar">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">Starting in-browser IPFS node...</span>
-      </div>
-    </div>
+<div class="container">
 
-    <!-- HOST / ENCODE SECTION -->
-    <div class="card">
-      <h2>1. Host Image &amp; Get Short String (CID)</h2>
-      <input type="file" id="fileInput" accept="image/*" disabled />
-      <button id="hostBtn" disabled>Generate CID &amp; Host</button>
-      <div class="cid-box" id="cidBox">
-        <div style="font-size: 0.82rem; color: var(--muted);">Your Shareable CID String:</div>
-        <div class="cid-row">
-          <div class="cid-text" id="cidOutput"></div>
-          <button id="copyBtn" type="button" style="padding: 0.45rem 0.8rem; font-size: 0.85rem;">Copy</button>
-        </div>
-        <div class="warning-note">
-          ⚠️ <strong>Keep this browser tab open!</strong> Browser nodes host files in-memory. If you close this tab, peers will lose direct access to your local blockstore.
-        </div>
-      </div>
-    </div>
+  <div class="card">
+    <h1>🌐 ImagePeer</h1>
+    <p>
+      Share images directly between browsers.
+      No centralized image storage. No uploads to image hosting services.
+      Your device is the original host.
+    </p>
 
-    <!-- RETRIEVE / DECODE SECTION -->
-    <div class="card">
-      <h2>2. Retrieve Image from CID</h2>
-      <input type="text" id="cidInput" placeholder="Paste CID (e.g. bafkrei... or bafybei...)" />
-      <button id="fetchBtn" disabled>Fetch &amp; Decode Image</button>
-      <div class="log" id="fetchLog"></div>
-      <div class="preview-area" id="previewArea"></div>
+    <div class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="status">Initializing networking...</span>
     </div>
   </div>
 
-  <script type="module">
-    // Corrected package paths with exact ESM versions
-    import { createHelia } from 'https://esm.sh/helia@5.2.0';
-    import { unixfs } from 'https://esm.sh/@helia/unixfs@4.0.1';
-    import { CID } from 'https://esm.sh/multiformats@13.3.1/cid';
+  <!-- HOST -->
+  <div class="card">
+    <h2>01 / Host an image</h2>
 
-    const statusDot = document.getElementById('statusDot');
-    const statusText = document.getElementById('statusText');
-    const fileInput = document.getElementById('fileInput');
-    const hostBtn = document.getElementById('hostBtn');
-    const cidBox = document.getElementById('cidBox');
-    const cidOutput = document.getElementById('cidOutput');
-    const copyBtn = document.getElementById('copyBtn');
-    const cidInput = document.getElementById('cidInput');
-    const fetchBtn = document.getElementById('fetchBtn');
-    const fetchLog = document.getElementById('fetchLog');
-    const previewArea = document.getElementById('previewArea');
+    <p>
+      Select an image. Your browser will become the host.
+      Other devices can connect using your unique ID.
+    </p>
 
-    let heliaNode = null;
-    let fs = null;
-    let currentObjectUrl = null;
+    <input type="file" id="fileInput" accept="image/*">
 
-    // Optional: Local IndexedDB persistent layer so images persist across tab refreshes
-    const DB_NAME = 'helia_browser_cache';
-    const STORE_NAME = 'images';
+    <button class="full" id="hostBtn">
+      Start Hosting
+    </button>
 
-    function openCacheDB() {
-      return new Promise((resolve) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      });
-    }
+    <div id="hostPanel" class="hidden">
 
-    async function saveToCache(cidStr, uint8Array, mime) {
-      try {
-        const db = await openCacheDB();
-        if (!db) return;
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put({ data: uint8Array, mime }, cidStr);
-      } catch (err) {
-        console.warn('Cache write error:', err);
-      }
-    }
+      <div class="id-box">
+        <p>Your ImagePeer ID</p>
 
-    async function getFromCache(cidStr) {
-      try {
-        const db = await openCacheDB();
-        if (!db) return null;
-        return new Promise((resolve) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const req = tx.objectStore(STORE_NAME).get(cidStr);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
+        <div class="peer-id" id="peerId">--------</div>
+
+        <div class="row">
+          <button id="copyId" class="secondary">
+            Copy ID
+          </button>
+
+          <button id="qrBtn" class="secondary">
+            Generate QR
+          </button>
+        </div>
+
+        <div id="qrPanel" class="hidden" style="margin-top:20px">
+          <div id="qrCode"></div>
+          <p>Scan to open ImagePeer with your ID.</p>
+        </div>
+      </div>
+
+      <div id="incoming" class="hidden">
+        <strong>Incoming connection request!</strong>
+        <p id="requestText">Someone wants your image.</p>
+
+        <div class="row">
+          <button id="acceptBtn">Accept transfer</button>
+          <button id="rejectBtn" class="danger">Reject</button>
+        </div>
+      </div>
+
+      <div id="hostProgress" class="hidden">
+        <p id="hostProgressText">Sending image...</p>
+        <div class="progress">
+          <div id="hostProgressBar"></div>
+        </div>
+      </div>
+
+      <button id="stopBtn" class="danger full" style="margin-top:15px">
+        Stop Hosting
+      </button>
+
+    </div>
+
+    <div class="log" id="hostLog"></div>
+  </div>
+
+  <!-- RECEIVER -->
+  <div class="card">
+    <h2>02 / Retrieve an image</h2>
+
+    <p>
+      Enter the ID of the computer hosting the image.
+      The two browsers will establish a peer-to-peer connection.
+    </p>
+
+    <input
+      type="text"
+      id="remoteId"
+      placeholder="Enter ImagePeer ID..."
+      autocomplete="off"
+      maxlength="32"
+    >
+
+    <button class="full" id="connectBtn">
+      Connect & Request Image
+    </button>
+
+    <div class="log" id="receiverLog"></div>
+
+    <div id="receiverProgress" class="hidden">
+      <p id="receiverProgressText">Receiving image...</p>
+
+      <div class="progress">
+        <div id="receiverProgressBar"></div>
+      </div>
+    </div>
+
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <footer>
+    ImagePeer • Browser-to-browser transfer • WebRTC
+  </footer>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+const MAX_SIZE = 5 * 1024 * 1024;
+const CHUNK_SIZE = 16 * 1024;
+
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" }
+  ]
+};
+
+// ==========================================
+// ELEMENTS
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+const statusDot = $("statusDot");
+const statusText = $("status");
+
+const fileInput = $("fileInput");
+const hostBtn = $("hostBtn");
+const hostPanel = $("hostPanel");
+const peerIdDisplay = $("peerId");
+const hostLog = $("hostLog");
+
+const remoteId = $("remoteId");
+const connectBtn = $("connectBtn");
+const receiverLog = $("receiverLog");
+
+const incoming = $("incoming");
+const requestText = $("requestText");
+
+const preview = $("preview");
+
+let hostPeer = null;
+let receiverPeer = null;
+
+let hostedFile = null;
+let hostedBytes = null;
+let hostedHash = null;
+
+let pendingConnection = null;
+let activeHostConnection = null;
+
+let receiverConnection = null;
+
+let objectURL = null;
+
+// ==========================================
+// UI HELPERS
+// ==========================================
+
+function setStatus(message, type = "normal") {
+  statusText.textContent = message;
+  statusDot.className = "dot";
+
+  if (type === "success") {
+    statusDot.classList.add("green");
+  }
+
+  if (type === "error") {
+    statusDot.classList.add("red");
+  }
+}
+
+function log(element, message) {
+  element.textContent = message;
+}
+
+function progress(bar, text, value, message) {
+  bar.style.width = value + "%";
+  text.textContent = message;
+}
+
+function randomId(length = 10) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(
+    new Uint8Array(length)
+  );
+
+  return Array.from(
+    bytes,
+    b => chars[b % chars.length]
+  ).join("");
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    bytes
+  );
+
+  return Array.from(
+    new Uint8Array(digest),
+    b => b.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const input = document.createElement("textarea");
+    input.value = text;
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand("copy");
+    input.remove();
+  }
+}
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+
+if (typeof Peer === "undefined") {
+  setStatus("PeerJS failed to load. Check your internet connection.", "error");
+  hostBtn.disabled = true;
+  connectBtn.disabled = true;
+  return;
+}
+
+setStatus("Ready. Start hosting or enter a peer ID.", "success");
+
+// ==========================================
+// HOSTING
+// ==========================================
+
+hostBtn.addEventListener("click", async () => {
+  const file = fileInput.files[0];
+
+  if (!file) {
+    alert("Please select an image first.");
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    alert("Please select a valid image.");
+    return;
+  }
+
+  if (file.size > MAX_SIZE) {
+    alert("Maximum image size is 5 MB.");
+    return;
+  }
+
+  hostBtn.disabled = true;
+  hostBtn.textContent = "Preparing image...";
+
+  try {
+    hostedFile = file;
+
+    hostedBytes = new Uint8Array(
+      await file.arrayBuffer()
+    );
+
+    hostedHash = await sha256(hostedBytes);
+
+    startHostPeer();
+
+  } catch (error) {
+    log(hostLog, "Error: " + error.message);
+    hostBtn.disabled = false;
+    hostBtn.textContent = "Start Hosting";
+  }
+});
+
+function startHostPeer() {
+  const id = randomId();
+
+  log(hostLog, "Connecting to PeerJS signalling service...");
+
+  hostPeer = new Peer(id, {
+    debug: 1,
+    config: ICE_CONFIG
+  });
+
+  hostPeer.on("open", actualId => {
+    peerIdDisplay.textContent = actualId;
+
+    hostPanel.classList.remove("hidden");
+    hostBtn.classList.add("hidden");
+
+    log(
+      hostLog,
+      "Hosting active. Keep this browser open!"
+    );
+
+    setStatus("Your image is being hosted.", "success");
+  });
+
+  hostPeer.on("connection", conn => {
+    if (
+      pendingConnection ||
+      activeHostConnection
+    ) {
+      conn.on("open", () => {
+        conn.send({
+          type: "busy"
         });
-      } catch {
-        return null;
-      }
+
+        conn.close();
+      });
+      return;
     }
 
-    // Inspect byte signatures to guarantee proper image rendering
-    function detectMimeType(bytes) {
-      if (bytes.length >= 4) {
-        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
-        if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-        if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
-        if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'image/webp';
+    pendingConnection = conn;
+
+    conn.on("open", () => {
+      incoming.classList.remove("hidden");
+
+      requestText.textContent =
+        "Peer " + conn.peer +
+        " wants to download " + hostedFile.name;
+
+      log(hostLog, "Incoming request. Waiting for approval.");
+    });
+
+    conn.on("close", () => {
+      if (pendingConnection === conn) {
+        pendingConnection = null;
+        incoming.classList.add("hidden");
       }
-      return 'image/png';
-    }
 
-    async function initIPFS() {
-      try {
-        statusText.textContent = 'Initializing Helia IPFS node...';
-        heliaNode = await createHelia();
-        fs = unixfs(heliaNode);
-
-        const peerId = heliaNode.libp2p?.peerId?.toString() || 'Active';
-        statusDot.className = 'dot ready';
-        statusText.textContent = `Node Online • Peer ID: ${peerId.slice(0, 16)}...`;
-
-        fileInput.disabled = false;
-        hostBtn.disabled = false;
-        fetchBtn.disabled = false;
-
-        // Auto-decode if CID is passed via URL hash (#bafkrei...)
-        if (window.location.hash.length > 10) {
-          cidInput.value = window.location.hash.slice(1).trim();
-          retrieveImage();
-        }
-      } catch (err) {
-        statusDot.className = 'dot error';
-        statusText.textContent = `Failed to start node: ${err.message}`;
-        console.error('Node Init Failure:', err);
-      }
-    }
-
-    hostBtn.addEventListener('click', async () => {
-      const file = fileInput.files[0];
-      if (!file) return alert('Please select an image first.');
-      if (file.size > 5 * 1024 * 1024) return alert('Please pick an image smaller than 5 MB.');
-
-      hostBtn.disabled = true;
-      hostBtn.textContent = 'Encoding & Storing...';
-
-      try {
-        const buffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(buffer);
-
-        // Add file bytes to local UnixFS instance
-        const cid = await fs.addBytes(bytes);
-        const cidStr = cid.toString();
-
-        // Also persist locally in IndexedDB to retain across tabs
-        await saveToCache(cidStr, bytes, file.type || detectMimeType(bytes));
-
-        cidOutput.textContent = cidStr;
-        cidBox.style.display = 'block';
-        window.location.hash = cidStr;
-      } catch (err) {
-        alert('Error hosting image: ' + err.message);
-        console.error(err);
-      } finally {
-        hostBtn.disabled = false;
-        hostBtn.textContent = 'Generate CID & Host';
+      if (activeHostConnection === conn) {
+        activeHostConnection = null;
       }
     });
 
-    copyBtn.addEventListener('click', async () => {
-      const text = cidOutput.textContent;
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const area = document.createElement('textarea');
-        area.value = text;
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        document.body.removeChild(area);
-      }
-      copyBtn.textContent = 'Copied!';
-      setTimeout(() => (copyBtn.textContent = 'Copy'), 1500);
+    conn.on("error", error => {
+      log(hostLog, "Connection error: " + error.message);
     });
+  });
 
-    async function retrieveImage() {
-      let rawInput = cidInput.value.trim();
-      if (!rawInput) return;
+  hostPeer.on("error", error => {
+    console.error(error);
 
-      // Clean protocol prefixes if pasted (e.g. "ipfs://bafy..." -> "bafy...")
-      const cidStr = rawInput.replace(/^ipfs:\/\//, '').replace(/^\/ipfs\//, '').trim();
+    if (error.type === "unavailable-id") {
+      hostPeer.destroy();
+      hostPeer = null;
 
-      fetchBtn.disabled = true;
-      previewArea.innerHTML = '';
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-        currentObjectUrl = null;
-      }
+      log(hostLog, "ID collision. Generating another ID...");
 
-      fetchLog.textContent = 'Reading from IPFS node...';
-
-      try {
-        let parsedCid;
-        try {
-          parsedCid = CID.parse(cidStr);
-        } catch {
-          throw new Error('Invalid CID string format.');
-        }
-
-        let blob = null;
-
-        // 1. First attempt: Stream directly from the in-browser Helia UnixFS node
-        try {
-          const controller = new AbortController();
-          const localTimeout = setTimeout(() => controller.abort(), 3500);
-
-          const chunks = [];
-          for await (const chunk of fs.cat(parsedCid, { signal: controller.signal })) {
-            chunks.push(chunk);
-          }
-          clearTimeout(localTimeout);
-
-          if (chunks.length > 0) {
-            const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
-            const merged = new Uint8Array(totalLen);
-            let offset = 0;
-            for (const chunk of chunks) {
-              merged.set(chunk, offset);
-              offset += chunk.length;
-            }
-            blob = new Blob([merged], { type: detectMimeType(merged) });
-            fetchLog.textContent = `Retrieved locally from browser node (${(blob.size / 1024).toFixed(1)} KB)`;
-          }
-        } catch {
-          // If local node misses, try local tab storage cache
-        }
-
-        // 2. Second attempt: Check local tab database
-        if (!blob) {
-          const cached = await getFromCache(cidStr);
-          if (cached) {
-            blob = new Blob([cached.data], { type: cached.mime || detectMimeType(cached.data) });
-            fetchLog.textContent = `Loaded from persistent browser cache (${(blob.size / 1024).toFixed(1)} KB)`;
-          }
-        }
-
-        // 3. Third attempt: Query public IPFS gateways (fallback for remote CIDs)
-        if (!blob) {
-          fetchLog.textContent = 'Searching decentralized IPFS gateways...';
-          const gateways = [
-            `https://dweb.link/ipfs/${cidStr}`,
-            `https://ipfs.io/ipfs/${cidStr}`,
-            `https://cloudflare-ipfs.com/ipfs/${cidStr}`
-          ];
-
-          for (const gw of gateways) {
-            try {
-              const res = await fetch(gw, { signal: AbortSignal.timeout(8000) });
-              if (res.ok) {
-                const arrBuf = await res.arrayBuffer();
-                const u8 = new Uint8Array(arrBuf);
-                blob = new Blob([u8], { type: detectMimeType(u8) });
-                fetchLog.textContent = `Retrieved via gateway: ${new URL(gw).hostname}`;
-                break;
-              }
-            } catch {
-              // Try next gateway
-            }
-          }
-        }
-
-        if (!blob) {
-          throw new Error('Image could not be found. If hosted from another browser, ensure that tab is still open and online.');
-        }
-
-        // Render preview
-        currentObjectUrl = URL.createObjectURL(blob);
-        const img = document.createElement('img');
-        img.src = currentObjectUrl;
-        img.alt = 'Decoded IPFS Image';
-
-        const dlLink = document.createElement('a');
-        dlLink.href = currentObjectUrl;
-        dlLink.download = `ipfs-${cidStr.slice(0, 10)}.png`;
-        dlLink.innerHTML = '<br><button type="button">Download Original Image</button>';
-
-        previewArea.appendChild(img);
-        previewArea.appendChild(dlLink);
-      } catch (err) {
-        fetchLog.textContent = `Error: ${err.message}`;
-        console.error(err);
-      } finally {
-        fetchBtn.disabled = false;
-      }
+      setTimeout(startHostPeer, 500);
+      return;
     }
 
-    fetchBtn.addEventListener('click', retrieveImage);
+    log(hostLog, "Networking error: " + error.message);
+    setStatus("Networking error: " + error.type, "error");
+  });
 
-    // Initialize node
-    initIPFS();
-  </script>
+  hostPeer.on("disconnected", () => {
+    log(hostLog, "Disconnected from signalling server.");
+    setStatus("Signalling connection lost.", "error");
+  });
+}
+
+// ==========================================
+// ACCEPT / REJECT
+// ==========================================
+
+$("acceptBtn").addEventListener("click", async () => {
+  const conn = pendingConnection;
+
+  if (!conn || !conn.open) {
+    log(hostLog, "Connection is no longer available.");
+    return;
+  }
+
+  pendingConnection = null;
+  activeHostConnection = conn;
+
+  incoming.classList.add("hidden");
+  $("hostProgress").classList.remove("hidden");
+
+  try {
+    log(hostLog, "Sending image information...");
+
+    conn.send({
+      type: "meta",
+      name: hostedFile.name,
+      size: hostedBytes.length,
+      mime: hostedFile.type || "application/octet-stream",
+      hash: hostedHash
+    });
+
+    const total = hostedBytes.length;
+
+    for (
+      let offset = 0;
+      offset < total;
+      offset += CHUNK_SIZE
+    ) {
+      if (!conn.open) {
+        throw new Error("Receiver disconnected.");
+      }
+
+      const chunk = hostedBytes.slice(
+        offset,
+        Math.min(offset + CHUNK_SIZE, total)
+      );
+
+      conn.send({
+        type: "chunk",
+        data: chunk.buffer
+      });
+
+      const percent = Math.floor(
+        ((offset + chunk.length) / total) * 100
+      );
+
+      progress(
+        $("hostProgressBar"),
+        $("hostProgressText"),
+        percent,
+        "Sending image: " + percent + "%"
+      );
+
+      // Avoid overwhelming the WebRTC data channel.
+      await delay(3);
+    }
+
+    conn.send({
+      type: "done"
+    });
+
+    log(hostLog, "Image sent successfully.");
+
+    progress(
+      $("hostProgressBar"),
+      $("hostProgressText"),
+      100,
+      "Transfer sent!"
+    );
+
+  } catch (error) {
+    log(hostLog, "Transfer error: " + error.message);
+  }
+});
+
+$("rejectBtn").addEventListener("click", () => {
+  if (pendingConnection) {
+    pendingConnection.send({
+      type: "rejected"
+    });
+
+    pendingConnection.close();
+    pendingConnection = null;
+  }
+
+  incoming.classList.add("hidden");
+  log(hostLog, "Connection rejected.");
+});
+
+// ==========================================
+// RECEIVER
+// ==========================================
+
+connectBtn.addEventListener("click", () => {
+  const id = remoteId.value.trim().toUpperCase();
+
+  if (!id) {
+    alert("Enter the host ID.");
+    return;
+  }
+
+  if (receiverPeer) {
+    receiverPeer.destroy();
+    receiverPeer = null;
+  }
+
+  receiverConnection = null;
+
+  connectBtn.disabled = true;
+  connectBtn.textContent = "Connecting...";
+
+  log(receiverLog, "Connecting to PeerJS...");
+
+  receiverPeer = new Peer({
+    debug: 1,
+    config: ICE_CONFIG
+  });
+
+  receiverPeer.on("open", () => {
+    log(receiverLog, "Finding host: " + id);
+
+    const conn = receiverPeer.connect(id, {
+      reliable: true
+    });
+
+    receiverConnection = conn;
+
+    setupReceiver(conn);
+  });
+
+  receiverPeer.on("error", error => {
+    console.error(error);
+
+    log(
+      receiverLog,
+      "Connection error: " + error.message
+    );
+
+    resetReceiver();
+  });
+});
+
+let receivingChunks = [];
+let receivedBytes = 0;
+let transferMetadata = null;
+
+function setupReceiver(conn) {
+  conn.on("open", () => {
+    log(receiverLog, "Connected! Requesting image...");
+
+    conn.send({
+      type: "request"
+    });
+  });
+
+  conn.on("data", async message => {
+    try {
+      if (!message || typeof message !== "object") {
+        return;
+      }
+
+      if (message.type === "busy") {
+        log(receiverLog, "Host is busy.");
+        resetReceiver();
+        return;
+      }
+
+      if (message.type === "rejected") {
+        log(receiverLog, "Host rejected the request.");
+        resetReceiver();
+        return;
+      }
+
+      if (message.type === "meta") {
+        if (
+          !Number.isSafeInteger(message.size) ||
+          message.size <= 0 ||
+          message.size > MAX_SIZE
+        ) {
+          throw new Error("Invalid image size.");
+        }
+
+        transferMetadata = message;
+        receivingChunks = [];
+        receivedBytes = 0;
+
+        $("receiverProgress").classList.remove("hidden");
+
+        log(
+          receiverLog,
+          "Receiving: " + message.name
+        );
+
+        return;
+      }
+
+      if (message.type === "chunk") {
+        if (!transferMetadata) {
+          throw new Error("Unexpected image data.");
+        }
+
+        let bytes;
+
+        if (message.data instanceof ArrayBuffer) {
+          bytes = new Uint8Array(message.data);
+        } else if (ArrayBuffer.isView(message.data)) {
+          bytes = new Uint8Array(
+            message.data.buffer,
+            message.data.byteOffset,
+            message.data.byteLength
+          );
+        } else {
+          throw new Error("Invalid data chunk.");
+        }
+
+        receivedBytes += bytes.length;
+
+        if (receivedBytes > transferMetadata.size) {
+          throw new Error("Received more data than expected.");
+        }
+
+        receivingChunks.push(bytes);
+
+        const percent = Math.floor(
+          (receivedBytes / transferMetadata.size) * 100
+        );
+
+        progress(
+          $("receiverProgressBar"),
+          $("receiverProgressText"),
+          percent,
+          "Receiving image: " + percent + "%"
+        );
+
+        return;
+      }
+
+      if (message.type === "done") {
+        await finishTransfer();
+      }
+
+    } catch (error) {
+      log(receiverLog, "Transfer error: " + error.message);
+      resetReceiver();
+    }
+  });
+
+  conn.on("close", () => {
+    if (transferMetadata && receivedBytes < transferMetadata.size) {
+      log(receiverLog, "Connection closed before transfer finished.");
+    }
+  });
+
+  conn.on("error", error => {
+    log(receiverLog, "Connection error: " + error.message);
+    resetReceiver();
+  });
+}
+
+// ==========================================
+// VERIFY AND DISPLAY
+// ==========================================
+
+async function finishTransfer() {
+  if (!transferMetadata) {
+    throw new Error("Missing image metadata.");
+  }
+
+  if (receivedBytes !== transferMetadata.size) {
+    throw new Error("Incomplete image received.");
+  }
+
+  log(receiverLog, "Verifying image integrity...");
+
+  const finalBytes = new Uint8Array(receivedBytes);
+
+  let offset = 0;
+
+  for (const chunk of receivingChunks) {
+    finalBytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  const hash = await sha256(finalBytes);
+
+  if (hash !== transferMetadata.hash) {
+    throw new Error("SHA-256 verification failed.");
+  }
+
+  const blob = new Blob(
+    [finalBytes],
+    { type: transferMetadata.mime }
+  );
+
+  if (objectURL) {
+    URL.revokeObjectURL(objectURL);
+  }
+
+  objectURL = URL.createObjectURL(blob);
+
+  const img = document.createElement("img");
+
+  img.alt = "Received image";
+  img.src = objectURL;
+
+  img.onload = () => {
+    preview.innerHTML = "";
+    preview.appendChild(img);
+
+    const info = document.createElement("p");
+
+    info.textContent =
+      transferMetadata.name +
+      " • " +
+      (blob.size / 1024).toFixed(1) +
+      " KB • SHA-256 verified";
+
+    preview.appendChild(info);
+
+    const download = document.createElement("a");
+
+    download.href = objectURL;
+    download.download = transferMetadata.name;
+
+    download.textContent = "Download original image";
+    download.style.display = "inline-block";
+    download.style.marginTop = "12px";
+    download.style.color = "#38bdf8";
+
+    preview.appendChild(download);
+  };
+
+  img.onerror = () => {
+    log(receiverLog, "Received data is not a displayable image.");
+  };
+
+  log(
+    receiverLog,
+    "Success! Image received and SHA-256 verified."
+  );
+
+  progress(
+    $("receiverProgressBar"),
+    $("receiverProgressText"),
+    100,
+    "Transfer complete!"
+  );
+
+  receiverConnection = null;
+  transferMetadata = null;
+  receivingChunks = [];
+  receivedBytes = 0;
+
+  connectBtn.disabled = false;
+  connectBtn.textContent = "Connect & Request Image";
+}
+
+function resetReceiver() {
+  connectBtn.disabled = false;
+  connectBtn.textContent = "Connect & Request Image";
+
+  if (receiverPeer) {
+    receiverPeer.destroy();
+    receiverPeer = null;
+  }
+
+  receiverConnection = null;
+}
+
+// ==========================================
+// STOP HOSTING
+// ==========================================
+
+$("stopBtn").addEventListener("click", () => {
+  if (hostPeer) {
+    hostPeer.destroy();
+    hostPeer = null;
+  }
+
+  if (objectURL) {
+    URL.revokeObjectURL(objectURL);
+    objectURL = null;
+  }
+
+  hostedFile = null;
+  hostedBytes = null;
+  hostedHash = null;
+
+  pendingConnection = null;
+  activeHostConnection = null;
+
+  hostPanel.classList.add("hidden");
+  hostBtn.classList.remove("hidden");
+
+  hostBtn.disabled = false;
+  hostBtn.textContent = "Start Hosting";
+
+  $("qrPanel").classList.add("hidden");
+  incoming.classList.add("hidden");
+
+  log(hostLog, "Hosting stopped.");
+
+  setStatus("Hosting stopped.", "normal");
+});
+
+// ==========================================
+// COPY ID
+// ==========================================
+
+$("copyId").addEventListener("click", async () => {
+  await copyText(peerIdDisplay.textContent);
+
+  $("copyId").textContent = "Copied!";
+
+  setTimeout(() => {
+    $("copyId").textContent = "Copy ID";
+  }, 1500);
+});
+
+// ==========================================
+// QR CODE
+// ==========================================
+
+$("qrBtn").addEventListener("click", () => {
+  const id = peerIdDisplay.textContent;
+
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("id", id);
+
+  $("qrCode").innerHTML = "";
+  $("qrPanel").classList.remove("hidden");
+
+  new QRCode($("qrCode"), {
+    text: url.toString(),
+    width: 220,
+    height: 220,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+});
+
+// ==========================================
+// AUTO-FILL ID FROM URL
+// ==========================================
+
+const params = new URLSearchParams(
+  window.location.search
+);
+
+const sharedId = params.get("id");
+
+if (sharedId) {
+  remoteId.value = sharedId.toUpperCase();
+  log(receiverLog, "Host ID loaded from shared link.");
+}
+
+// ==========================================
+// CLEANUP
+// ==========================================
+
+window.addEventListener("beforeunload", () => {
+  if (objectURL) {
+    URL.revokeObjectURL(objectURL);
+  }
+
+  if (hostPeer) {
+    hostPeer.destroy();
+  }
+
+  if (receiverPeer) {
+    receiverPeer.destroy();
+  }
+});
+
+})();
+</script>
 </body>
 </html>
